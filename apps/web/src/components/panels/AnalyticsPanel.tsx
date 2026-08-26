@@ -13,19 +13,14 @@ interface AnalyticsPanelProps {
 }
 
 export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
-  const maxCount = Math.max(...data.byClass.map((c) => c.count));
   const totalEvents = data.totals.events;
 
   return (
     <div
       data-cursor="panel"
-      className="flex w-[240px] flex-col rounded-xl overflow-hidden"
-      style={{
-        background: 'rgba(7, 16, 31, 0.8)',
-        backdropFilter: 'blur(16px)',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
-      }}
+      className="glass-panel flex w-[240px] flex-col rounded-xl overflow-hidden"
     >
+      {/* Header */}
       <div className="border-b border-white/[0.06] px-3 py-2.5">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#94A3B8]">
           System Status
@@ -38,7 +33,7 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
           <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
             Total Events
           </span>
-          <span className="font-mono text-2xl font-medium tabular-nums text-[#E8EDF5]">
+          <span className="font-mono text-xl font-medium tabular-nums text-[#F8FAFC]">
             {formatCount(totalEvents)}
           </span>
           <span className="font-mono text-[9px] tabular-nums text-[#64748B]">
@@ -51,7 +46,7 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
           <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
             Classification
           </span>
-          <div className="flex h-2 overflow-hidden rounded-full">
+          <div className="flex h-1.5 overflow-hidden rounded-full">
             {data.byClass.map((item) => {
               const color = getSeverityColor(item.class);
               const pct = (item.count / totalEvents) * 100;
@@ -59,10 +54,7 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
                 <div
                   key={item.class}
                   className="h-full"
-                  style={{
-                    width: `${pct}%`,
-                    backgroundColor: color,
-                  }}
+                  style={{ width: `${pct}%`, backgroundColor: color }}
                 />
               );
             })}
@@ -74,18 +66,10 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
               const config = SEVERITY_CONFIG[severity];
               const pct = (item.count / totalEvents) * 100;
               return (
-                <div
-                  key={item.class}
-                  className="flex items-center justify-between"
-                >
+                <div key={item.class} className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: color }}
-                    />
-                    <span className="text-[9px] text-[#64748B]">
-                      {config.shortLabel}
-                    </span>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
+                    <span className="text-[9px] text-[#64748B]">{config.shortLabel}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[9px] tabular-nums text-[#94A3B8]">
@@ -116,16 +100,9 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
                     className="flex items-center justify-between rounded-md px-2 py-1 transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="w-3 font-mono text-[9px] text-[#64748B]">
-                        {i + 1}.
-                      </span>
-                      <span
-                        className="h-1 w-1 shrink-0 rounded-full"
-                        style={{ backgroundColor: color }}
-                      />
-                      <span className="font-mono text-[9px] text-[#94A3B8]">
-                        #{cluster.clusterId}
-                      </span>
+                      <span className="w-3 font-mono text-[9px] text-[#64748B]">{i + 1}.</span>
+                      <span className="h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+                      <span className="font-mono text-[9px] text-[#94A3B8]">#{cluster.clusterId}</span>
                     </div>
                     <span className="font-mono text-[9px] tabular-nums text-[#64748B]">
                       {cluster.detectionCount}
@@ -147,10 +124,7 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
               {data.bySource.map((src) => {
                 const pct = (src.count / totalEvents) * 100;
                 return (
-                  <div
-                    key={src.source}
-                    className="flex items-center justify-between"
-                  >
+                  <div key={src.source} className="flex items-center justify-between">
                     <span className="flex-1 truncate text-[9px] text-[#64748B]">
                       {src.source.replace(/_/g, ' ')}
                     </span>

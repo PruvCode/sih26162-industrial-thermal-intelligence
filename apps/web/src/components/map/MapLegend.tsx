@@ -13,8 +13,8 @@ export function MapLegend() {
     <div
       className="absolute bottom-12 left-5 z-10 rounded-lg overflow-hidden"
       style={{
-        background: 'rgba(7, 16, 31, 0.8)',
-        backdropFilter: 'blur(16px)',
+        background: 'rgba(15, 23, 42, 0.6)',
+        backdropFilter: 'blur(20px)',
         border: '1px solid rgba(255, 255, 255, 0.06)',
       }}
     >
@@ -24,16 +24,8 @@ export function MapLegend() {
       >
         <span className="font-mono text-[9px] tracking-[0.1em] uppercase">Legend</span>
         <svg
-          width="6"
-          height="6"
-          viewBox="0 0 8 8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          className={cn(
-            'ml-auto transition-transform duration-200',
-            visible && 'rotate-180'
-          )}
+          width="6" height="6" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5"
+          className={cn('ml-auto transition-transform duration-200', visible && 'rotate-180')}
         >
           <path d="M1 3l3 3 3-3" />
         </svg>
@@ -45,11 +37,8 @@ export function MapLegend() {
             const config = SEVERITY_CONFIG[level];
             return (
               <div key={level} className="flex items-center gap-2">
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: config.color }}
-                />
-                <span className="font-mono text-[9px] text-[#94A3B8]/60">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: config.color }} />
+                <span className="font-mono text-[9px] text-[#94A3B8]/50">
                   {config.label}
                 </span>
               </div>

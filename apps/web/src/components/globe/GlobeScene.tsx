@@ -7,7 +7,6 @@ interface GlobeSceneProps {
   scrollProgress: number
 }
 
-// ─── EASING ──────────────────────────────────────────────────────────────────
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)))
   return t * t * (3 - 2 * t)
@@ -19,176 +18,33 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
-// ─── VALUE NOISE ─────────────────────────────────────────────────────────────
-const PERM = new Uint8Array(512)
-const GRAD3 = [
-  [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],
-  [1,0,1],[-1,0,1],[1,0,-1],[-1,0,-1],
-  [0,1,1],[0,-1,1],[0,1,-1],[0,-1,-1],
-]
-
-;(function initPerm() {
-  const p = new Uint8Array(256)
-  for (let i = 0; i < 256; i++) p[i] = i
-  for (let i = 255; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const tmp = p[i]; p[i] = p[j]; p[j] = tmp
-  }
-  for (let i = 0; i < 512; i++) PERM[i] = p[i & 255]
-})()
-
-function dot3(g: number[], x: number, y: number): number {
-  return g[0] * x + g[1] * y
-}
-
-function noise2D(x: number, y: number): number {
-  const X = Math.floor(x) & 255
-  const Y = Math.floor(y) & 255
-  const xf = x - Math.floor(x)
-  const yf = y - Math.floor(y)
-  const u = xf * xf * (3 - 2 * xf)
-  const v = yf * yf * (3 - 2 * yf)
-  const aa = PERM[PERM[X] + Y]
-  const ab = PERM[PERM[X] + Y + 1]
-  const ba = PERM[PERM[X + 1] + Y]
-  const bb = PERM[PERM[X + 1] + Y + 1]
-  const g00 = GRAD3[aa % 12]
-  const g10 = GRAD3[ba % 12]
-  const g01 = GRAD3[ab % 12]
-  const g11 = GRAD3[bb % 12]
-  const n00 = dot3(g00, xf, yf)
-  const n10 = dot3(g10, xf - 1, yf)
-  const n01 = dot3(g01, xf, yf - 1)
-  const n11 = dot3(g11, xf - 1, yf - 1)
-  const nx0 = n00 + u * (n10 - n00)
-  const nx1 = n01 + u * (n11 - n01)
-  return nx0 + v * (nx1 - nx0)
-}
-
-function fbm(x: number, y: number, octaves: number): number {
-  let value = 0, amp = 0.5, freq = 1
-  for (let i = 0; i < octaves; i++) {
-    value += amp * noise2D(x * freq, y * freq)
-    amp *= 0.5
-    freq *= 2.1
-  }
-  return (value + 0.5) / 1.5
-}
-
-// ─── TERRAIN COLOR ───────────────────────────────────────────────────────────
-const DEEP_OCEAN    = new THREE.Color(0x061428)
-const SHALLOW_WATER = new THREE.Color(0x0a1e3a)
-const COASTAL       = new THREE.Color(0x0d2e3a)
-const LOWLAND       = new THREE.Color(0x1a3a2a)
-const HIGHLAND      = new THREE.Color(0x3a3028)
-const MOUNTAIN      = new THREE.Color(0x4a4a4a)
-const SNOW          = new THREE.Color(0x8a8a8a)
-
-function getTerrainColor(lat: number, lng: number): THREE.Color {
-  const latR = lat * 0.017453
-  const lngR = lng * 0.017453
-  const x = Math.cos(latR) * Math.cos(lngR)
-  const y = Math.sin(latR)
-  const z = Math.cos(latR) * Math.sin(lngR)
-
-  const n1 = fbm(x * 2.5 + 0.3, y * 2.5 + z * 1.1, 6)
-  const n2 = fbm(x * 5.0 + 9.1, y * 5.0 + z * 3.7, 4)
-  const detail = fbm(x * 12.0 + 4.3, y * 12.0 + z * 7.9, 3)
-  const combined = n1 * 0.6 + n2 * 0.3 + detail * 0.1
-
-  const absLat = Math.abs(lat)
-  const polarFade = smoothstep(65, 80, absLat)
-  const tropicFade = smoothstep(5, 20, absLat)
-
-  if (combined < 0.42) {
-    const t = smoothstep(0.3, 0.42, combined)
-    const waterColor = new THREE.Color().copy(DEEP_OCEAN).lerp(SHALLOW_WATER, t)
-    if (polarFade > 0) waterColor.lerp(new THREE.Color(0x1a3a5a), polarFade)
-    return waterColor
-  }
-  if (combined < 0.46) {
-    const t = smoothstep(0.42, 0.46, combined)
-    return new THREE.Color().copy(SHALLOW_WATER).lerp(COASTAL, t)
-  }
-  if (combined < 0.55) {
-    const t = smoothstep(0.46, 0.55, combined)
-    const base = new THREE.Color().copy(COASTAL).lerp(LOWLAND, t)
-    if (tropicFade < 0.3) {
-      base.lerp(new THREE.Color(0x2a5a3a), 1 - tropicFade)
-    }
-    return base
-  }
-  if (combined < 0.65) {
-    const t = smoothstep(0.55, 0.65, combined)
-    return new THREE.Color().copy(LOWLAND).lerp(HIGHLAND, t)
-  }
-  if (combined < 0.75) {
-    const t = smoothstep(0.65, 0.75, combined)
-    return new THREE.Color().copy(HIGHLAND).lerp(MOUNTAIN, t)
-  }
-  const t = smoothstep(0.75, 0.9, combined)
-  const base = new THREE.Color().copy(MOUNTAIN).lerp(SNOW, t)
-  if (polarFade > 0) base.lerp(new THREE.Color(0xaaaaaa), polarFade * 0.5)
-  return base
-}
-
-// ─── CREATE EARTH ────────────────────────────────────────────────────────────
-function createEarth(radius: number): THREE.Mesh {
-  const segments = 128
-  const geometry = new THREE.SphereGeometry(radius, segments, segments)
-  const colors = new Float32Array(geometry.attributes.position.count * 3)
-  const pos = geometry.attributes.position
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const z = pos.getZ(i)
-    const lat = Math.asin(y / radius) * (180 / Math.PI)
-    const lng = Math.atan2(z, x) * (180 / Math.PI)
-    const c = getTerrainColor(lat, lng)
-    colors[i * 3]     = c.r
-    colors[i * 3 + 1] = c.g
-    colors[i * 3 + 2] = c.b
-  }
-
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geometry.computeVertexNormals()
-
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.7,
-    metalness: 0.05,
-  })
-
-  return new THREE.Mesh(geometry, material)
-}
-
-// ─── CREATE ATMOSPHERE ───────────────────────────────────────────────────────
+// Physical atmospheric scattering — subtle blue rim, no decorative ring
 function createAtmosphere(radius: number): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(radius * 1.15, 64, 64)
+  const geometry = new THREE.SphereGeometry(radius * 1.02, 64, 64)
   const material = new THREE.ShaderMaterial({
     vertexShader: `
       varying vec3 vNormal;
-      varying vec3 vViewDir;
+      varying vec3 vWorldPos;
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         vNormal = normalize(normalMatrix * normal);
-        vViewDir = normalize(-mvPos.xyz);
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
         gl_Position = projectionMatrix * mvPos;
       }
     `,
     fragmentShader: `
       varying vec3 vNormal;
-      varying vec3 vViewDir;
+      varying vec3 vWorldPos;
       void main() {
-        float fresnel = 1.0 - dot(vViewDir, vNormal);
-        fresnel = pow(fresnel, 3.5);
-        vec3 color = vec3(0.102, 0.29, 0.54);
-        float alpha = fresnel * 0.55;
-        gl_FragColor = vec4(color, alpha);
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float fresnel = 1.0 - dot(viewDir, vNormal);
+        fresnel = pow(fresnel, 4.0);
+        vec3 rimColor = mix(vec3(0.08, 0.18, 0.4), vec3(0.12, 0.28, 0.55), fresnel);
+        float alpha = fresnel * 0.35;
+        gl_FragColor = vec4(rimColor, alpha);
       }
     `,
-    side: THREE.BackSide,
+    side: THREE.FrontSide,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -196,38 +52,8 @@ function createAtmosphere(radius: number): THREE.Mesh {
   return new THREE.Mesh(geometry, material)
 }
 
-function createInnerRing(radius: number): THREE.Mesh {
-  const geometry = new THREE.RingGeometry(radius * 1.002, radius * 1.06, 128)
-  const material = new THREE.ShaderMaterial({
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec2 vUv;
-      void main() {
-        float dist = length(vUv - vec2(0.5));
-        float alpha = smoothstep(0.5, 0.0, dist) * 0.25;
-        vec3 color = vec3(0.18, 0.45, 0.85);
-        gl_FragColor = vec4(color, alpha);
-      }
-    `,
-    transparent: true,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  const mesh = new THREE.Mesh(geometry, material)
-  mesh.lookAt(new THREE.Vector3(0, 0, 1))
-  return mesh
-}
-
-// ─── CREATE STARFIELD ────────────────────────────────────────────────────────
 function createStarfield(): THREE.Points {
-  const count = 600
+  const count = 400
   const positions = new Float32Array(count * 3)
   const sizes = new Float32Array(count)
   const offsets = new Float32Array(count)
@@ -235,11 +61,11 @@ function createStarfield(): THREE.Points {
   for (let i = 0; i < count; i++) {
     const theta = Math.random() * Math.PI * 2
     const phi = Math.acos(2 * Math.random() - 1)
-    const r = 40 + Math.random() * 40
-    positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta)
+    const r = 45 + Math.random() * 35
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
     positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
     positions[i * 3 + 2] = r * Math.cos(phi)
-    sizes[i] = 0.4 + Math.random() * 1.6
+    sizes[i] = 0.3 + Math.random() * 1.0
     offsets[i] = Math.random() * Math.PI * 2
   }
 
@@ -260,9 +86,9 @@ function createStarfield(): THREE.Points {
       varying float vAlpha;
       void main() {
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-        float twinkle = sin(uTime * 1.8 + aOffset) * 0.3 + 0.7;
+        float twinkle = sin(uTime * 1.2 + aOffset) * 0.2 + 0.8;
         vAlpha = twinkle;
-        gl_PointSize = aSize * twinkle * (180.0 / -mvPos.z);
+        gl_PointSize = aSize * twinkle * (140.0 / -mvPos.z);
         gl_Position = projectionMatrix * mvPos;
       }
     `,
@@ -272,10 +98,10 @@ function createStarfield(): THREE.Points {
       void main() {
         float dist = length(gl_PointCoord - vec2(0.5));
         if (dist > 0.5) discard;
-        float core = 1.0 - smoothstep(0.0, 0.12, dist);
-        float glow = 1.0 - smoothstep(0.0, 0.45, dist);
-        vec3 color = mix(vec3(0.7, 0.8, 1.0), vec3(1.0), core * 0.6);
-        float alpha = (core * 0.85 + glow * 0.15) * vAlpha * uOpacity;
+        float core = 1.0 - smoothstep(0.0, 0.08, dist);
+        float glow = 1.0 - smoothstep(0.0, 0.35, dist);
+        vec3 color = mix(vec3(0.6, 0.7, 0.9), vec3(1.0), core * 0.4);
+        float alpha = (core * 0.7 + glow * 0.1) * vAlpha * uOpacity;
         gl_FragColor = vec4(color, alpha);
       }
     `,
@@ -287,20 +113,18 @@ function createStarfield(): THREE.Points {
   return new THREE.Points(geometry, material)
 }
 
-// ─── SCROLL PHASES ───────────────────────────────────────────────────────────
 const PHASE = {
-  FLOAT:    { start: 0.00, end: 0.10 },
-  ROTATE:   { start: 0.10, end: 0.30 },
-  APPROACH: { start: 0.30, end: 0.50 },
-  FILL:     { start: 0.50, end: 0.70 },
-  DESCEND:  { start: 0.70, end: 0.82 },
-  DISSOLVE: { start: 0.82, end: 1.00 },
+  FLOAT:    { start: 0.00, end: 0.12 },
+  ROTATE:   { start: 0.12, end: 0.35 },
+  APPROACH: { start: 0.35, end: 0.55 },
+  FILL:     { start: 0.55, end: 0.72 },
+  DESCEND:  { start: 0.72, end: 0.85 },
+  DISSOLVE: { start: 0.85, end: 1.00 },
 }
 
 const INDIA_LNG_RAD = (78 * Math.PI) / 180
 const INDIA_LAT_RAD = (15 * Math.PI) / 180
 
-// ─── COMPONENT ───────────────────────────────────────────────────────────────
 export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const state = useRef({
@@ -309,13 +133,21 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     renderer: null as THREE.WebGLRenderer | null,
     globe: null as THREE.Mesh | null,
     globeMat: null as THREE.MeshStandardMaterial | null,
+    nightMesh: null as THREE.Mesh | null,
+    nightMat: null as THREE.ShaderMaterial | null,
     atmosphere: null as THREE.Mesh | null,
-    innerRing: null as THREE.Mesh | null,
+    clouds: null as THREE.Mesh | null,
+    cloudMat: null as THREE.MeshStandardMaterial | null,
     stars: null as THREE.Points | null,
     starMat: null as THREE.ShaderMaterial | null,
     animFrame: 0,
     currentProgress: 0,
     disposed: false,
+    // Smoothed camera values for physical interpolation
+    smoothCamZ: 6,
+    smoothCamX: 0,
+    smoothRotX: 0,
+    smoothRotY: 0,
   })
 
   useEffect(() => {
@@ -327,7 +159,8 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
 
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 500)
-    camera.position.set(0, 0, 6)
+    // Earth positioned slightly right of center
+    camera.position.set(0.3, 0, 6)
     camera.lookAt(0, 0, 0)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
@@ -335,37 +168,106 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setClearColor(0x000000, 0)
     renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1.2
+    renderer.toneMappingExposure = 1.05
     container.appendChild(renderer.domElement)
 
-    const globe = createEarth(1.5)
-    const globeMat = globe.material as THREE.MeshStandardMaterial
+    const radius = 1.5
+
+    // Load NASA earth textures
+    const textureLoader = new THREE.TextureLoader()
+    const dayTexture = textureLoader.load('/8k_earth_daymap.jpg')
+    const nightTexture = textureLoader.load('/8k_earth_nightmap.jpg')
+    const cloudTexture = textureLoader.load('/8k_earth_clouds.jpg')
+
+    dayTexture.colorSpace = THREE.SRGBColorSpace
+    nightTexture.colorSpace = THREE.SRGBColorSpace
+    cloudTexture.colorSpace = THREE.SRGBColorSpace
+
+    // Earth sphere — physical material with real texture
+    const geometry = new THREE.SphereGeometry(radius, 128, 128)
+    const globeMat = new THREE.MeshStandardMaterial({
+      map: dayTexture,
+      roughness: 0.7,
+      metalness: 0.0,
+    })
+    const globe = new THREE.Mesh(geometry, globeMat)
     scene.add(globe)
 
-    const atmosphere = createAtmosphere(1.5)
-    scene.add(atmosphere)
+    // Night lights layer — additive blend on dark side
+    const nightGeo = new THREE.SphereGeometry(radius * 1.001, 128, 128)
+    const nightMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uNightTexture: { value: nightTexture },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uNightTexture;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vWorldPos;
+        void main() {
+          vec3 sunDir = normalize(vec3(5.0, 3.0, 5.0));
+          vec3 normal = normalize(vNormal);
+          float sunDot = dot(normal, sunDir);
+          float nightFactor = smoothstep(0.1, -0.2, sunDot);
+          vec3 nightColor = texture2D(uNightTexture, vUv).rgb;
+          float intensity = nightFactor * 1.2;
+          gl_FragColor = vec4(nightColor * intensity, intensity * 0.6);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const nightMesh = new THREE.Mesh(nightGeo, nightMat)
+    scene.add(nightMesh)
 
-    const innerRing = createInnerRing(1.5)
-    scene.add(innerRing)
+    // Cloud layer
+    const cloudGeo = new THREE.SphereGeometry(radius * 1.008, 64, 64)
+    const cloudMat = new THREE.MeshStandardMaterial({
+      map: cloudTexture,
+      transparent: true,
+      opacity: 0.2,
+      depthWrite: false,
+    })
+    const clouds = new THREE.Mesh(cloudGeo, cloudMat)
+    scene.add(clouds)
+
+    // Atmosphere — physical scattering, NOT decorative ring
+    const atmosphere = createAtmosphere(radius)
+    scene.add(atmosphere)
 
     const stars = createStarfield()
     const starMat = stars.material as THREE.ShaderMaterial
     scene.add(stars)
 
-    const sunLight = new THREE.DirectionalLight(0xfff8f0, 1.8)
+    // Lighting — single warm directional sun, realistic
+    const sunLight = new THREE.DirectionalLight(0xfff5e6, 1.8)
     sunLight.position.set(5, 3, 5)
     scene.add(sunLight)
 
-    const ambientLight = new THREE.AmbientLight(0x0a1628, 0.25)
+    const ambientLight = new THREE.AmbientLight(0x080e1a, 0.35)
     scene.add(ambientLight)
 
-    const rimLight = new THREE.DirectionalLight(0x2266aa, 0.4)
-    rimLight.position.set(-5, -2, -5)
+    // Very subtle rim light for depth on the dark side
+    const rimLight = new THREE.DirectionalLight(0x0d2244, 0.2)
+    rimLight.position.set(-4, -1, -4)
     scene.add(rimLight)
 
     Object.assign(state.current, {
       scene, camera, renderer, globe, globeMat,
-      atmosphere, innerRing, stars, starMat, disposed: false,
+      nightMesh, nightMat, atmosphere, clouds, cloudMat,
+      stars, starMat, disposed: false,
     })
 
     const handleResize = () => {
@@ -377,57 +279,74 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     }
     window.addEventListener('resize', handleResize)
 
-    // ── Animation loop ──
     const animate = () => {
       if (state.current.disposed) return
       state.current.animFrame = requestAnimationFrame(animate)
 
       const p = state.current.currentProgress
       const time = performance.now() * 0.001
+      const s = state.current
 
-      const autoRotSpeed = lerp(0.12, 0, smoothstep(0, 0.3, p))
+      // Extremely subtle auto-rotation — barely perceptible
+      const autoRotSpeed = lerp(0.04, 0, smoothstep(0, 0.25, p))
       const autoRot = time * autoRotSpeed
 
-      let camZ: number
-      let rotY: number
-      let rotX: number
+      // Target values for this frame
+      let targetCamZ: number
+      let targetCamX: number
+      let targetRotY: number
+      let targetRotX: number
 
       if (p <= PHASE.FLOAT.end) {
-        camZ = 6
-        rotY = autoRot
-        rotX = 0
+        targetCamZ = 6
+        targetCamX = 0.3
+        targetRotY = autoRot
+        targetRotX = 0
       } else if (p <= PHASE.ROTATE.end) {
         const t = easeInOutCubic(smoothstep(PHASE.ROTATE.start, PHASE.ROTATE.end, p))
-        rotY = lerp(autoRot, INDIA_LNG_RAD, t)
-        rotX = lerp(0, INDIA_LAT_RAD, t)
-        camZ = 6
+        targetRotY = lerp(autoRot, INDIA_LNG_RAD, t)
+        targetRotX = lerp(0, INDIA_LAT_RAD, t)
+        targetCamZ = 6
+        targetCamX = lerp(0.3, 0, t)
       } else if (p <= PHASE.APPROACH.end) {
         const t = smoothstep(PHASE.APPROACH.start, PHASE.APPROACH.end, p)
-        rotY = INDIA_LNG_RAD
-        rotX = INDIA_LAT_RAD
-        camZ = lerp(6, 3.5, t)
+        targetRotY = INDIA_LNG_RAD
+        targetRotX = INDIA_LAT_RAD
+        targetCamZ = lerp(6, 3.8, t)
+        targetCamX = 0
       } else if (p <= PHASE.FILL.end) {
         const t = smoothstep(PHASE.FILL.start, PHASE.FILL.end, p)
-        rotY = INDIA_LNG_RAD
-        rotX = INDIA_LAT_RAD
-        camZ = lerp(3.5, 2.2, t)
+        targetRotY = INDIA_LNG_RAD
+        targetRotX = INDIA_LAT_RAD
+        targetCamZ = lerp(3.8, 2.4, t)
+        targetCamX = 0
       } else if (p <= PHASE.DESCEND.end) {
         const t = smoothstep(PHASE.DESCEND.start, PHASE.DESCEND.end, p)
-        rotY = INDIA_LNG_RAD
-        rotX = INDIA_LAT_RAD
-        camZ = lerp(2.2, 1.6, t)
+        targetRotY = INDIA_LNG_RAD
+        targetRotX = INDIA_LAT_RAD
+        targetCamZ = lerp(2.4, 1.7, t)
+        targetCamX = 0
       } else {
-        rotY = INDIA_LNG_RAD
-        rotX = INDIA_LAT_RAD
-        camZ = 1.6
+        targetRotY = INDIA_LNG_RAD
+        targetRotX = INDIA_LAT_RAD
+        targetCamZ = 1.7
+        targetCamX = 0
       }
 
-      camera.position.set(0, 0, camZ)
+      // Physical interpolation — smooth camera movement with mass
+      const camLerp = 0.06
+      s.smoothCamZ += (targetCamZ - s.smoothCamZ) * camLerp
+      s.smoothCamX += (targetCamX - s.smoothCamX) * camLerp
+      s.smoothRotX += (targetRotX - s.smoothRotX) * camLerp
+      s.smoothRotY += (targetRotY - s.smoothRotY) * camLerp
+
+      camera.position.set(s.smoothCamX, 0, s.smoothCamZ)
       camera.lookAt(0, 0, 0)
 
-      globe.rotation.set(rotX, rotY, 0)
-      atmosphere.rotation.set(rotX, rotY, 0)
-      innerRing.rotation.set(rotX, rotY, 0)
+      globe.rotation.set(s.smoothRotX, s.smoothRotY, 0)
+      nightMesh.rotation.set(s.smoothRotX, s.smoothRotY, 0)
+      clouds.rotation.set(s.smoothRotX, s.smoothRotY + time * 0.008, 0)
+      atmosphere.rotation.set(s.smoothRotX, s.smoothRotY, 0)
 
       starMat.uniforms.uTime.value = time
       starMat.uniforms.uOpacity.value = lerp(1.0, 0, smoothstep(0.5, 0.7, p))
@@ -438,7 +357,8 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
         globeMat.transparent = true
         globeMat.opacity = opacity
         globeMat.needsUpdate = true
-        innerRing.visible = opacity > 0.05
+        cloudMat.opacity = opacity * 0.2
+        nightMat.uniforms.uNightTexture.value = nightTexture
       } else if (globeMat.transparent) {
         globeMat.transparent = false
         globeMat.opacity = 1
@@ -456,10 +376,15 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
 
       globe.geometry.dispose()
       globeMat.dispose()
+      dayTexture.dispose()
+      nightTexture.dispose()
+      cloudTexture.dispose()
+      nightGeo.dispose()
+      nightMat.dispose()
+      cloudGeo.dispose()
+      cloudMat.dispose()
       atmosphere.geometry.dispose()
       if (atmosphere.material instanceof THREE.Material) atmosphere.material.dispose()
-      innerRing.geometry.dispose()
-      if (innerRing.material instanceof THREE.Material) innerRing.material.dispose()
       stars.geometry.dispose()
       starMat.dispose()
       renderer.dispose()
