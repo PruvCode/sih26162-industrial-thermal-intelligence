@@ -1,0 +1,17 @@
+{
+  "_comment": "Example output shape from explain_prediction() in pipeline.py. This is the contract for the Event Investigation / Evidence screens.",
+  "class": "persistent_industrial",
+  "confidence": 0.87,
+  "all_class_probs": {
+    "industrial_fire": 0.05,
+    "persistent_industrial": 0.87,
+    "agricultural_burn": 0.03,
+    "wildfire": 0.03,
+    "other_unclassified": 0.02
+  },
+  "top_features": [
+    {"feature": "persistence_count_30d", "value": 14, "contribution": 0.31},
+    {"feature": "dist_to_industrial_m", "value": 210, "contribution": 0.22},
+    {"feature": "frp", "value": 12.4, "contribution": 0.09}
+  ]
+}
