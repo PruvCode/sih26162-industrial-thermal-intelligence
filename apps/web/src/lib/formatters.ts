@@ -75,10 +75,10 @@ export function formatDuration(days: number): string {
 export function getSeverityBorderColor(className: ThermalClass | undefined): string {
   const severity = getSeverityFromClass(className);
   const colors = {
-    critical: 'border-severity-critical/30',
-    high: 'border-severity-high/30',
-    medium: 'border-severity-medium/30',
-    low: 'border-severity-low/30',
+    critical: 'border-severity-fire/30',
+    high: 'border-severity-persistent/30',
+    medium: 'border-severity-wildfire/30',
+    low: 'border-severity-other/30',
   };
   return colors[severity];
 }

@@ -75,7 +75,7 @@ export function CinematicNavigation({
                   'transition-colors duration-300 ease-out',
                   'group',
                   isActive
-                    ? 'text-[var(--accent-blue)]'
+                    ? 'text-[var(--accent-cyan)]'
                     : 'text-white/30 hover:text-white/60'
                 )}
               >
@@ -83,7 +83,7 @@ export function CinematicNavigation({
                 <span
                   className={cn(
                     'absolute -bottom-0.5 left-0 h-px',
-                    'bg-[var(--accent-blue)]',
+                    'bg-[var(--accent-cyan)]',
                     'transition-all duration-300 ease-out',
                     isActive
                       ? 'w-full opacity-100'

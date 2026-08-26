@@ -4,13 +4,7 @@ import { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { EventGeoJSONFeature } from '@/types/event';
-
-const COLORS: Record<string, string> = {
-  industrial_fire: '#dc2626',
-  persistent_thermal_source: '#d97706',
-  natural_wildfire: '#ca8a04',
-  other: '#64748b',
-};
+import { EVENT_COLORS } from '@/lib/constants';
 
 interface MapProps {
   events: EventGeoJSONFeature[];
@@ -51,7 +45,7 @@ export default function Map({
         id: 'event-glow', type: 'circle', source: 'events',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['match', ['get', 'class'], 'industrial_fire', COLORS.industrial_fire, 'persistent_thermal_source', COLORS.persistent_thermal_source, 'natural_wildfire', COLORS.natural_wildfire, COLORS.other],
+          'circle-color': ['match', ['get', 'class'], 'industrial_fire', EVENT_COLORS.industrial_fire, 'persistent_thermal_source', EVENT_COLORS.persistent_thermal_source, 'natural_wildfire', EVENT_COLORS.natural_wildfire, EVENT_COLORS.other],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 12, 16, 18, 20, 26],
           'circle-opacity': 0.25,
         },
@@ -61,7 +55,7 @@ export default function Map({
         id: 'event-circles', type: 'circle', source: 'events',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': ['match', ['get', 'class'], 'industrial_fire', COLORS.industrial_fire, 'persistent_thermal_source', COLORS.persistent_thermal_source, 'natural_wildfire', COLORS.natural_wildfire, COLORS.other],
+          'circle-color': ['match', ['get', 'class'], 'industrial_fire', EVENT_COLORS.industrial_fire, 'persistent_thermal_source', EVENT_COLORS.persistent_thermal_source, 'natural_wildfire', EVENT_COLORS.natural_wildfire, EVENT_COLORS.other],
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 8, 20, 12],
           'circle-stroke-color': 'rgba(255,255,255,0.4)',
           'circle-stroke-width': 1.5,
@@ -73,7 +67,7 @@ export default function Map({
         id: 'clusters', type: 'circle', source: 'events',
         filter: ['all', ['<', ['zoom'], 12], ['has', 'point_count']],
         paint: {
-          'circle-color': ['step', ['get', 'point_count'], '#3b82f6', 5, '#f59e0b', 20, '#ef4444', 50],
+          'circle-color': ['step', ['get', 'point_count'], '#00D9FF', 5, '#FF9F1A', 20, '#FF4B4B', 50],
           'circle-radius': ['step', ['get', 'point_count'], 16, 5, 24, 20, 32, 50, 40],
           'circle-stroke-color': 'rgba(255,255,255,0.15)',
           'circle-stroke-width': 1,
@@ -92,8 +86,8 @@ export default function Map({
         id: 'selected-halo-ring', type: 'circle', source: 'selected-halo',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['get', 'phase'], 0, 18, 1, 26],
-          'circle-color': 'rgba(59,130,246,0.08)',
-          'circle-stroke-color': '#3b82f6',
+          'circle-color': 'rgba(0,217,255,0.08)',
+          'circle-stroke-color': '#00D9FF',
           'circle-stroke-width': 2,
         },
       });

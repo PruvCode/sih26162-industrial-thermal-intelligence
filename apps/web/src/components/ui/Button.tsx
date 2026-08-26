@@ -10,7 +10,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', children, ...props }, ref) => {
     const variants = {
       primary:
-        'bg-accent-blue/90 text-white hover:bg-accent-blue',
+        'bg-accent-cyan/90 text-white hover:bg-accent-cyan',
       ghost:
         'bg-transparent text-text-secondary hover:text-text-primary hover:bg-white/[0.04]',
       glass:
@@ -29,7 +29,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           'inline-flex items-center justify-center gap-2 rounded-lg',
           'font-medium transition-all duration-200',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue/30',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-cyan/30',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           variants[variant],
           sizes[size],

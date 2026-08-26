@@ -255,7 +255,7 @@ export function EventDetailDrawer({
                             </span>
                             <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/[0.04]">
                               <div
-                                className="h-full rounded-full bg-accent-blue/50"
+                                className="h-full rounded-full bg-accent-cyan/50"
                                 style={{
                                   width: `${Math.min(f.shapValue * 200, 100)}%`,
                                 }}
@@ -375,7 +375,7 @@ export function EventDetailDrawer({
                         })}
                       </span>
                       {obs.current && (
-                        <span className="font-mono text-[7px] font-medium uppercase tracking-wider text-accent-blue">
+                        <span className="font-mono text-[7px] font-medium uppercase tracking-wider text-accent-cyan">
                           Now
                         </span>
                       )}

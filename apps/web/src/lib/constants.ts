@@ -23,12 +23,11 @@ export const SEVERITY_ORDER = [
   'other',
 ] as const;
 
-export const SATELLITE_COLORS: Record<string, string> = {
-  Terra: '#38bdf8',
-  Aqua: '#34d399',
-  'Suomi-NPP': '#a78bfa',
-  'NOAA-20': '#f59e0b',
-  'NOAA-21': '#f97316',
+export const EVENT_COLORS: Record<string, string> = {
+  industrial_fire: '#FF4B4B',
+  persistent_thermal_source: '#FF9F1A',
+  natural_wildfire: '#FFD60A',
+  other: '#64748B',
 };
 
 export const GLOBE_CONFIG = {
@@ -40,9 +39,10 @@ export const GLOBE_CONFIG = {
 
 export const SCROLL_SECTIONS = {
   hero: 0,
-  earth: 0.15,
-  approach: 0.35,
-  india: 0.55,
-  transition: 0.75,
+  earth: 0.10,
+  rotation: 0.30,
+  asia: 0.50,
+  india: 0.70,
+  transition: 0.82,
   map: 1.0,
 } as const;

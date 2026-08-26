@@ -105,7 +105,7 @@ export function EventListPanel({
           <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-text-secondary">
             Investigations
           </span>
-          <span className="font-mono text-[9px] text-accent-blue">
+          <span className="font-mono text-[9px] text-accent-cyan">
             {filtered.length}
           </span>
         </div>
@@ -135,7 +135,7 @@ export function EventListPanel({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter..."
-            className="w-full rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-text-secondary placeholder:text-text-disabled focus:border-accent-blue/30 focus:outline-none"
+            className="w-full rounded-md border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-text-secondary placeholder:text-text-disabled focus:border-accent-cyan/30 focus:outline-none"
           />
         </div>
       )}
