@@ -15,17 +15,18 @@ export function SeverityBar({ data, total, className }: SeverityBarProps) {
 
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <div className="flex h-1 w-full rounded-full overflow-hidden gap-px">
+      <div className="flex h-1.5 w-full rounded-full overflow-hidden gap-px">
         {data.map((item) => {
           const pct = (item.count / total) * 100;
           const color = getSeverityColor(item.class);
           return (
             <div
               key={item.class}
-              className="h-full rounded-full transition-all"
+              className="h-full rounded-full transition-all duration-500"
               style={{
                 width: `${pct}%`,
                 backgroundColor: color,
+                boxShadow: `0 0 8px ${color}40`,
               }}
             />
           );
@@ -46,7 +47,7 @@ export function SeverityBar({ data, total, className }: SeverityBarProps) {
                 className="h-1 w-1 shrink-0 rounded-full"
                 style={{ backgroundColor: getSeverityColor(item.class) }}
               />
-              <span className="truncate font-mono text-[9px] text-text-muted">
+              <span className="truncate font-mono text-[9px] text-[#64748B]">
                 {config.shortLabel}
               </span>
             </div>

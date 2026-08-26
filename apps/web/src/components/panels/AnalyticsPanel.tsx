@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import type { AnalyticsSummary } from '@/types/event';
 import { formatCount } from '@/lib/formatters';
 import {
@@ -20,7 +19,12 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
   return (
     <div
       data-cursor="panel"
-      className="glass-panel flex h-full w-[260px] flex-col rounded-xl overflow-hidden"
+      className="flex w-[240px] flex-col rounded-xl overflow-hidden"
+      style={{
+        background: 'rgba(7, 16, 31, 0.8)',
+        backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(255, 255, 255, 0.06)',
+      }}
     >
       <div className="border-b border-white/[0.06] px-3 py-2.5">
         <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#94A3B8]">
@@ -29,21 +33,22 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
       </div>
 
       <div className="flex flex-col gap-4 p-3">
+        {/* Total Events */}
         <div className="flex flex-col gap-0.5">
-          <span className="font-mono text-[8px] uppercase tracking-widest text-text-disabled">
+          <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
             Total Events
           </span>
-          <span className="font-mono text-2xl font-medium tabular-nums text-text-primary">
+          <span className="font-mono text-2xl font-medium tabular-nums text-[#E8EDF5]">
             {formatCount(totalEvents)}
           </span>
-          <span className="font-mono text-[9px] tabular-nums text-text-disabled">
-            {data.totals.classified} classified · {data.totals.unclassified}{' '}
-            pending
+          <span className="font-mono text-[9px] tabular-nums text-[#64748B]">
+            {data.totals.classified} classified · {data.totals.unclassified} pending
           </span>
         </div>
 
+        {/* Classification bar */}
         <div className="flex flex-col gap-2">
-          <span className="font-mono text-[8px] uppercase tracking-widest text-text-disabled">
+          <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
             Classification
           </span>
           <div className="flex h-2 overflow-hidden rounded-full">
@@ -78,15 +83,15 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
                       className="h-1.5 w-1.5 rounded-full"
                       style={{ backgroundColor: color }}
                     />
-                    <span className="text-[9px] text-text-disabled">
+                    <span className="text-[9px] text-[#64748B]">
                       {config.shortLabel}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-[9px] tabular-nums text-text-muted">
+                    <span className="font-mono text-[9px] tabular-nums text-[#94A3B8]">
                       {formatCount(item.count)}
                     </span>
-                    <span className="font-mono text-[8px] tabular-nums text-text-disabled">
+                    <span className="font-mono text-[8px] tabular-nums text-[#64748B]">
                       {pct.toFixed(0)}%
                     </span>
                   </div>
@@ -96,9 +101,10 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
           </div>
         </div>
 
+        {/* Top Clusters */}
         {data.topClusters.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="font-mono text-[8px] uppercase tracking-widest text-text-disabled">
+            <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
               Top Clusters
             </span>
             <div className="flex flex-col gap-1">
@@ -110,18 +116,18 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
                     className="flex items-center justify-between rounded-md px-2 py-1 transition-colors hover:bg-white/[0.03]"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="w-3 font-mono text-[9px] text-text-disabled">
+                      <span className="w-3 font-mono text-[9px] text-[#64748B]">
                         {i + 1}.
                       </span>
                       <span
                         className="h-1 w-1 shrink-0 rounded-full"
                         style={{ backgroundColor: color }}
                       />
-                      <span className="font-mono text-[9px] text-text-secondary">
+                      <span className="font-mono text-[9px] text-[#94A3B8]">
                         #{cluster.clusterId}
                       </span>
                     </div>
-                    <span className="font-mono text-[9px] tabular-nums text-text-muted">
+                    <span className="font-mono text-[9px] tabular-nums text-[#64748B]">
                       {cluster.detectionCount}
                     </span>
                   </div>
@@ -131,9 +137,10 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
           </div>
         )}
 
+        {/* Sources */}
         {data.bySource.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="font-mono text-[8px] uppercase tracking-widest text-text-disabled">
+            <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
               Sources
             </span>
             <div className="flex flex-col gap-1">
@@ -144,10 +151,10 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
                     key={src.source}
                     className="flex items-center justify-between"
                   >
-                    <span className="flex-1 truncate text-[9px] text-text-disabled">
+                    <span className="flex-1 truncate text-[9px] text-[#64748B]">
                       {src.source.replace(/_/g, ' ')}
                     </span>
-                    <span className="font-mono text-[9px] tabular-nums text-text-muted">
+                    <span className="font-mono text-[9px] tabular-nums text-[#94A3B8]">
                       {pct.toFixed(0)}%
                     </span>
                   </div>
