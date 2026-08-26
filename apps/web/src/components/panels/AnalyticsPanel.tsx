@@ -23,7 +23,7 @@ export function AnalyticsPanel({ data }: AnalyticsPanelProps) {
       className="glass-panel flex h-full w-[260px] flex-col rounded-xl overflow-hidden"
     >
       <div className="border-b border-white/[0.06] px-3 py-2.5">
-        <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-text-secondary">
+        <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#94A3B8]">
           System Status
         </span>
       </div>

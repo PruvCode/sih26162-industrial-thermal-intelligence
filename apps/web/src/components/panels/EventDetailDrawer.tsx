@@ -100,27 +100,36 @@ export function EventDetailDrawer({
       data-cursor="panel"
       className="glass-panel flex h-full w-[400px] flex-col rounded-xl overflow-hidden animate-slide-in-right"
     >
-      <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-        <div className="flex flex-col gap-1.5">
-          <span className="font-mono text-xl font-medium tracking-tight text-text-primary">
+      <div className="flex items-start justify-between border-b border-white/[0.06] px-4 py-4">
+        <div className="flex flex-col gap-2">
+          <span className="font-mono text-lg font-medium tracking-tight text-[#E8EDF5]">
             {formatEventId(event.id)}
           </span>
           {cls && (
-            <span
-              className="inline-flex w-fit items-center rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider"
-              style={{
-                color,
-                backgroundColor: `${color}18`,
-                border: `1px solid ${color}30`,
-              }}
-            >
-              {formatClassLabel(cls)}
+            <div className="flex items-center gap-2">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em]"
+                style={{
+                  color,
+                  backgroundColor: `${color}15`,
+                  border: `1px solid ${color}25`,
+                }}
+              >
+                <span className="h-1 w-1 rounded-full" style={{ backgroundColor: color }} />
+                {formatClassLabel(cls)}
+              </span>
+            </div>
+          )}
+          {/* Location */}
+          {event.enrichment?.nearestIndustrialSite && (
+            <span className="text-[11px] text-[#94A3B8]">
+              {event.enrichment.nearestIndustrialSite.name}, Gujarat, India
             </span>
           )}
         </div>
         <button
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-white/[0.06] hover:text-text-primary"
+          className="flex h-7 w-7 items-center justify-center rounded-lg text-[#64748B] transition-colors hover:bg-white/[0.06] hover:text-[#E8EDF5]"
         >
           <svg
             width="14"
@@ -141,13 +150,13 @@ export function EventDetailDrawer({
             key={tab}
             onClick={() => onTabChange(tab)}
             className={cn(
-              'relative flex-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider transition-colors',
+              'relative flex-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors',
               activeTab === tab
-                ? 'text-text-primary'
-                : 'text-text-muted hover:text-text-secondary'
+                ? 'text-[#E8EDF5]'
+                : 'text-[#64748B] hover:text-[#94A3B8]'
             )}
           >
-            {tab}
+            {tab === 'evidence' ? 'Evidence' : 'History'}
             {activeTab === tab && (
               <span
                 className="absolute bottom-0 left-0 right-0 h-[2px]"
@@ -399,11 +408,11 @@ function MetricCell({
   value: string;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-lg border border-white/[0.04] bg-white/[0.02] px-2.5 py-2">
-      <span className="font-mono text-[8px] uppercase tracking-widest text-text-disabled">
+    <div className="flex flex-col gap-0.5 rounded-lg border border-white/[0.05] bg-white/[0.02] px-2.5 py-2">
+      <span className="font-mono text-[8px] uppercase tracking-[0.12em] text-[#64748B]">
         {label}
       </span>
-      <span className="font-mono text-xs tabular-nums text-text-primary">
+      <span className="font-mono text-xs tabular-nums text-[#E8EDF5]">
         {value}
       </span>
     </div>

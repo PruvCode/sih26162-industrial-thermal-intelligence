@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import Map from '@/components/map/Map';
 import { EventListPanel } from '@/components/panels/EventListPanel';
@@ -42,9 +42,10 @@ export default function CommandCenter({
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
-      const hours = now.getUTCHours().toString().padStart(2, '0');
-      const minutes = now.getUTCMinutes().toString().padStart(2, '0');
-      setCurrentTime(`${hours}:${minutes}`);
+      const h = now.getUTCHours().toString().padStart(2, '0');
+      const m = now.getUTCMinutes().toString().padStart(2, '0');
+      const s = now.getUTCSeconds().toString().padStart(2, '0');
+      setCurrentTime(`${h}:${m}:${s}`);
     };
     updateClock();
     const interval = setInterval(updateClock, 1000);
@@ -56,12 +57,9 @@ export default function CommandCenter({
     return `${Math.abs(value).toFixed(4)}° ${dir}`;
   };
 
-  const animationClass = prefersReducedMotion
-    ? 'opacity-100 translate-y-0'
-    : 'animate-in fade-in slide-in-from-bottom-2 duration-300';
-
   return (
-    <section className="relative h-screen w-full overflow-hidden">
+    <section className="relative h-screen w-full overflow-hidden bg-[var(--bg-void)]">
+      {/* Map — the real operational hero */}
       <Map
         events={geoFeatures}
         selectedEventId={selectedEventId}
@@ -69,16 +67,18 @@ export default function CommandCenter({
         onMapClick={() => onEventSelect(null)}
         onMapHover={(lng, lat) => setHoveredCoords({ lng, lat })}
         className={cn(
-          'absolute inset-0 z-0 cursor-crosshair transition-opacity duration-300',
-          selectedEventId ? 'opacity-70' : 'opacity-100'
+          'absolute inset-0 z-0 cursor-crosshair transition-opacity duration-500',
+          selectedEventId ? 'opacity-75' : 'opacity-100'
         )}
       />
 
+      {/* Floating panels */}
       <div className="absolute inset-0 z-10 pointer-events-none">
+        {/* Left: Event navigator */}
         <div className={cn(
-          'pointer-events-auto absolute left-6 top-20 w-[300px] max-h-[calc(100vh-120px)]',
+          'pointer-events-auto absolute left-5 top-16 w-[280px] max-h-[calc(100vh-100px)]',
           'rounded-xl overflow-hidden',
-          animationClass
+          !prefersReducedMotion && 'animate-fade-in-up'
         )}>
           <EventListPanel
             events={events}
@@ -87,13 +87,14 @@ export default function CommandCenter({
           />
         </div>
 
+        {/* Right: Detail drawer or analytics */}
         <div
           className={cn(
-            'pointer-events-auto absolute right-6 top-20 w-[380px]',
+            'pointer-events-auto absolute right-5 top-16 w-[360px]',
             'rounded-xl overflow-hidden',
-            'transition-all duration-300 ease-out',
+            'transition-all duration-500',
             selectedEvent
-              ? cn('translate-x-0 opacity-100', !prefersReducedMotion && 'animate-in fade-in slide-in-from-right-4')
+              ? cn('translate-x-0 opacity-100', !prefersReducedMotion && 'animate-slide-in-right')
               : 'translate-x-4 opacity-0 pointer-events-none'
           )}
         >
@@ -109,11 +110,11 @@ export default function CommandCenter({
 
         <div
           className={cn(
-            'pointer-events-auto absolute right-6 top-20 w-[260px]',
+            'pointer-events-auto absolute right-5 top-16 w-[240px]',
             'rounded-xl overflow-hidden',
-            'transition-all duration-300 ease-out',
+            'transition-all duration-500',
             !selectedEvent
-              ? cn('translate-x-0 opacity-100', !prefersReducedMotion && 'animate-in fade-in slide-in-from-right-2')
+              ? cn('translate-x-0 opacity-100', !prefersReducedMotion && 'animate-fade-in')
               : 'translate-x-4 opacity-0 pointer-events-none'
           )}
         >
@@ -125,32 +126,35 @@ export default function CommandCenter({
         </div>
       </div>
 
+      {/* Geospatial status bar — bottom */}
       <div
         className={cn(
-          'fixed bottom-0 left-0 right-0 z-20 h-9',
+          'fixed bottom-0 left-0 right-0 z-20 h-8',
           'flex items-center justify-between px-6',
-          'bg-white/[0.06] backdrop-blur-md',
-          'border-t border-white/[0.06]',
-          'text-[10px] font-mono tracking-wider text-white/60',
-          animationClass
+          'border-t border-white/[0.05]',
+          !prefersReducedMotion && 'animate-fade-in'
         )}
+        style={{
+          background: 'rgba(2, 6, 23, 0.85)',
+          backdropFilter: 'blur(12px)',
+        }}
       >
-        <span className="min-w-[180px]">
+        <span className="min-w-[200px] font-mono text-[10px] tracking-wider text-[#94A3B8]/70">
           {hoveredCoords
             ? `${formatCoord(hoveredCoords.lat, 'lat')}, ${formatCoord(hoveredCoords.lng, 'lng')}`
             : '22.4738° N, 70.9422° E'}
         </span>
 
-        <span className="text-center uppercase">
+        <span className="font-mono text-[9px] tracking-[0.12em] uppercase text-[#64748B]">
           EARTH / INDIA / GUJARAT / JAMNAGAR
         </span>
 
-        <span className="flex items-center gap-2 min-w-[180px] justify-end">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>MONITORING</span>
-          <span className="text-white/40">|</span>
+        <span className="flex items-center gap-2 min-w-[200px] justify-end font-mono text-[10px] tracking-wider text-[#94A3B8]/70">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#2EE6A6] animate-pulse" />
+          <span className="text-[#2EE6A6]/80">MONITORING</span>
+          <span className="text-[#64748B]/40">|</span>
           <span>{MOCK_EVENTS_GEOJSON.features.length.toLocaleString()} EVENTS</span>
-          <span className="text-white/40">|</span>
+          <span className="text-[#64748B]/40">|</span>
           <span>{currentTime} UTC</span>
         </span>
       </div>

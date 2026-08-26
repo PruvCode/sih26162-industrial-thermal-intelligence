@@ -11,17 +11,16 @@ export function MapLegend() {
 
   return (
     <div
-      className="absolute bottom-4 left-4 z-10 rounded-md"
+      className="absolute bottom-12 left-5 z-10 rounded-lg overflow-hidden"
       style={{
-        background: 'rgba(3,7,18,0.5)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.06)',
+        background: 'rgba(7, 16, 31, 0.8)',
+        backdropFilter: 'blur(16px)',
+        border: '1px solid rgba(255, 255, 255, 0.06)',
       }}
     >
       <button
         onClick={() => setVisible((v) => !v)}
-        className="flex items-center gap-2 px-2.5 py-1.5 text-white/30 transition-colors hover:text-white/50"
+        className="flex items-center gap-2 px-3 py-2 text-[#64748B] transition-colors hover:text-[#94A3B8]"
       >
         <span className="font-mono text-[9px] tracking-[0.1em] uppercase">Legend</span>
         <svg
@@ -41,7 +40,7 @@ export function MapLegend() {
       </button>
 
       {visible && (
-        <div className="flex flex-col gap-1 border-t border-white/[0.05] px-2.5 pb-2 pt-1.5">
+        <div className="flex flex-col gap-1.5 border-t border-white/[0.05] px-3 pb-2.5 pt-2">
           {LEGEND_ITEMS.map((level) => {
             const config = SEVERITY_CONFIG[level];
             return (
@@ -50,7 +49,7 @@ export function MapLegend() {
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: config.color }}
                 />
-                <span className="font-mono text-[9px] text-white/40">
+                <span className="font-mono text-[9px] text-[#94A3B8]/60">
                   {config.label}
                 </span>
               </div>

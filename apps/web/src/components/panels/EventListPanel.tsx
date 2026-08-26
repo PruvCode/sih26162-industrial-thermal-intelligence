@@ -102,10 +102,10 @@ export function EventListPanel({
     >
       <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-text-secondary">
-            Investigations
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#94A3B8]">
+            Live Events
           </span>
-          <span className="font-mono text-[9px] text-accent-cyan">
+          <span className="font-mono text-[9px] text-[#00D9FF]">
             {filtered.length}
           </span>
         </div>
