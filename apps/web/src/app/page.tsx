@@ -1,16 +1,13 @@
 'use client';
 
-import { useState, useCallback } from 'react';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { useEvents } from '@/features/events/useEvents';
 import { CinematicNavigation } from '@/components/layout/CinematicNavigation';
 import GlobeHero from '@/components/globe/GlobeHero';
 import CommandCenter from '@/components/layout/CommandCenter';
 import CustomCursor from '@/components/ui/CustomCursor';
-import LoadingScreen from '@/components/ui/LoadingScreen';
 
 export default function HomePage() {
-  const [loaded, setLoaded] = useState(false);
   const scrollProgress = useScrollProgress();
   const { events, selectedEventId, selectEvent } = useEvents();
 
@@ -18,14 +15,8 @@ export default function HomePage() {
   const heroScrollEnd = 0.85;
   const mapVisible = scrollProgress > heroScrollEnd;
 
-  const handleLoadComplete = useCallback(() => {
-    setLoaded(true);
-  }, []);
-
   return (
     <main className="relative">
-      {!loaded && <LoadingScreen onComplete={handleLoadComplete} />}
-
       <CustomCursor />
 
       <CinematicNavigation

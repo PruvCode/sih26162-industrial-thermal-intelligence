@@ -19,7 +19,7 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 
-// ─── VALUE NOISE ─────────────────────────────────────────────────────────────
+// ─── VALUE NOISE (for starfield only) ───────────────────────────────────────
 const PERM = new Uint8Array(512)
 const GRAD3 = [
   [1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],
@@ -75,97 +75,31 @@ function fbm(x: number, y: number, octaves: number): number {
   return (value + 0.5) / 1.5
 }
 
-// ─── TERRAIN COLOR ───────────────────────────────────────────────────────────
-const DEEP_OCEAN    = new THREE.Color(0x061428)
-const SHALLOW_WATER = new THREE.Color(0x0a1e3a)
-const COASTAL       = new THREE.Color(0x0d2e3a)
-const LOWLAND       = new THREE.Color(0x1a3a2a)
-const HIGHLAND      = new THREE.Color(0x3a3028)
-const MOUNTAIN      = new THREE.Color(0x4a4a4a)
-const SNOW          = new THREE.Color(0x8a8a8a)
-
-function getTerrainColor(lat: number, lng: number): THREE.Color {
-  const latR = lat * 0.017453
-  const lngR = lng * 0.017453
-  const x = Math.cos(latR) * Math.cos(lngR)
-  const y = Math.sin(latR)
-  const z = Math.cos(latR) * Math.sin(lngR)
-
-  const n1 = fbm(x * 2.5 + 0.3, y * 2.5 + z * 1.1, 6)
-  const n2 = fbm(x * 5.0 + 9.1, y * 5.0 + z * 3.7, 4)
-  const detail = fbm(x * 12.0 + 4.3, y * 12.0 + z * 7.9, 3)
-  const combined = n1 * 0.6 + n2 * 0.3 + detail * 0.1
-
-  const absLat = Math.abs(lat)
-  const polarFade = smoothstep(65, 80, absLat)
-  const tropicFade = smoothstep(5, 20, absLat)
-
-  if (combined < 0.42) {
-    const t = smoothstep(0.3, 0.42, combined)
-    const waterColor = new THREE.Color().copy(DEEP_OCEAN).lerp(SHALLOW_WATER, t)
-    if (polarFade > 0) waterColor.lerp(new THREE.Color(0x1a3a5a), polarFade)
-    return waterColor
-  }
-  if (combined < 0.46) {
-    const t = smoothstep(0.42, 0.46, combined)
-    return new THREE.Color().copy(SHALLOW_WATER).lerp(COASTAL, t)
-  }
-  if (combined < 0.55) {
-    const t = smoothstep(0.46, 0.55, combined)
-    const base = new THREE.Color().copy(COASTAL).lerp(LOWLAND, t)
-    if (tropicFade < 0.3) {
-      base.lerp(new THREE.Color(0x2a5a3a), 1 - tropicFade)
-    }
-    return base
-  }
-  if (combined < 0.65) {
-    const t = smoothstep(0.55, 0.65, combined)
-    return new THREE.Color().copy(LOWLAND).lerp(HIGHLAND, t)
-  }
-  if (combined < 0.75) {
-    const t = smoothstep(0.65, 0.75, combined)
-    return new THREE.Color().copy(HIGHLAND).lerp(MOUNTAIN, t)
-  }
-  const t = smoothstep(0.75, 0.9, combined)
-  const base = new THREE.Color().copy(MOUNTAIN).lerp(SNOW, t)
-  if (polarFade > 0) base.lerp(new THREE.Color(0xaaaaaa), polarFade * 0.5)
-  return base
-}
-
 // ─── CREATE EARTH ────────────────────────────────────────────────────────────
-function createEarth(radius: number): THREE.Mesh {
+function createEarth(
+  radius: number,
+  onLoad: (mesh: THREE.Mesh, material: THREE.MeshStandardMaterial) => void
+): THREE.Mesh {
   const segments = 128
   const geometry = new THREE.SphereGeometry(radius, segments, segments)
-  const colors = new Float32Array(geometry.attributes.position.count * 3)
-  const pos = geometry.attributes.position
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const z = pos.getZ(i)
-    const lat = Math.asin(y / radius) * (180 / Math.PI)
-    const lng = Math.atan2(z, x) * (180 / Math.PI)
-    const c = getTerrainColor(lat, lng)
-    colors[i * 3]     = c.r
-    colors[i * 3 + 1] = c.g
-    colors[i * 3 + 2] = c.b
-  }
-
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geometry.computeVertexNormals()
-
   const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
     roughness: 0.7,
     metalness: 0.05,
   })
 
-  return new THREE.Mesh(geometry, material)
+  const mesh = new THREE.Mesh(geometry, material)
+
+  new THREE.TextureLoader().load('/8k_earth_daymap.jpg', (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace
+    material.map = texture
+    material.needsUpdate = true
+    onLoad(mesh, material)
+  })
+
+  return mesh
 }
 
 // ─── CREATE ATMOSPHERE ───────────────────────────────────────────────────────
-// Physical atmospheric scattering — not a neon ring.
-// Uses layered fresnel with softer falloff and cooler color temperature.
 function createAtmosphere(radius: number): THREE.Mesh {
   const geometry = new THREE.SphereGeometry(radius * 1.12, 64, 64)
   const material = new THREE.ShaderMaterial({
@@ -184,14 +118,11 @@ function createAtmosphere(radius: number): THREE.Mesh {
       varying vec3 vViewDir;
       void main() {
         float fresnel = 1.0 - dot(vViewDir, vNormal);
-        // Softer power curve — physical, not neon
         float inner = pow(fresnel, 2.8);
         float outer = pow(fresnel, 5.0);
-        // Blend two atmospheric layers: warm inner scatter, cool outer rim
         vec3 innerColor = vec3(0.12, 0.22, 0.42);
         vec3 outerColor = vec3(0.18, 0.35, 0.62);
         vec3 color = mix(innerColor, outerColor, outer);
-        // Alpha: subtle inner glow, thinner outer rim
         float alpha = inner * 0.30 + outer * 0.18;
         gl_FragColor = vec4(color, alpha);
       }
@@ -295,6 +226,7 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     animFrame: 0,
     currentProgress: 0,
     disposed: false,
+    textureLoaded: false,
   })
 
   useEffect(() => {
@@ -317,7 +249,12 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     renderer.toneMappingExposure = 1.2
     container.appendChild(renderer.domElement)
 
-    const globe = createEarth(1.5)
+    const globe = createEarth(1.5, (mesh, material) => {
+      if (!state.current.disposed) {
+        state.current.globeMat = material
+        state.current.textureLoaded = true
+      }
+    })
     const globeMat = globe.material as THREE.MeshStandardMaterial
     scene.add(globe)
 
@@ -329,16 +266,13 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     const starMat = stars.material as THREE.ShaderMaterial
     scene.add(stars)
 
-    // Sun: warm, from upper-right — the primary light source
     const sunLight = new THREE.DirectionalLight(0xfff8f0, 1.8)
     sunLight.position.set(5, 3, 5)
     scene.add(sunLight)
 
-    // Ambient: very dim, cool blue fill
     const ambientLight = new THREE.AmbientLight(0x0a1628, 0.25)
     scene.add(ambientLight)
 
-    // Rim: cool blue edge light from behind-left
     const rimLight = new THREE.DirectionalLight(0x2266aa, 0.4)
     rimLight.position.set(-5, -2, -5)
     scene.add(rimLight)
@@ -357,7 +291,6 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     }
     window.addEventListener('resize', handleResize)
 
-    // ── Animation loop ──
     const animate = () => {
       if (state.current.disposed) return
       state.current.animFrame = requestAnimationFrame(animate)
@@ -365,8 +298,6 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
       const p = state.current.currentProgress
       const time = performance.now() * 0.001
 
-      // Extremely slow auto-rotation — barely perceptible
-      // Communicates "Earth is alive" not "rotating 3D object"
       const autoRotSpeed = lerp(0.06, 0, smoothstep(0, 0.3, p))
       const autoRot = time * autoRotSpeed
 
@@ -438,6 +369,7 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
 
       globe.geometry.dispose()
       globeMat.dispose()
+      if (globeMat.map) globeMat.map.dispose()
       atmosphere.geometry.dispose()
       atmosphereMat.dispose()
       stars.geometry.dispose()
