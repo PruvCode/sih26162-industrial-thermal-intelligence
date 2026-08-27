@@ -1,7 +1,7 @@
 export const APP_NAME = 'SIH26162';
 export const APP_TAGLINE = 'Industrial Thermal Intelligence';
 export const APP_DESCRIPTION =
-  'AI-based detection and classification of industrial fires and persistent thermal sources using NASA FIRMS, OSM, and satellite data.';
+  'Satellite-powered detection and classification of industrial thermal anomalies across India.';
 
 export const INDIA_CENTER: [number, number] = [78, 22];
 export const INDIA_ZOOM = 5;
@@ -11,8 +11,8 @@ export const MAP_STYLE =
   'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 
 export const CLUSTER_CONFIG = {
-  radius: 60,
-  maxZoom: 16,
+  radius: 50,
+  maxZoom: 12,
   minPoints: 3,
 };
 
@@ -24,9 +24,9 @@ export const SEVERITY_ORDER = [
 ] as const;
 
 export const EVENT_COLORS: Record<string, string> = {
-  industrial_fire: '#FF4B4B',
-  persistent_thermal_source: '#FF9F1A',
-  natural_wildfire: '#FFD60A',
+  industrial_fire: '#EF4444',
+  persistent_thermal_source: '#F97316',
+  natural_wildfire: '#FACC15',
   other: '#64748B',
 };
 
@@ -45,4 +45,11 @@ export const SCROLL_SECTIONS = {
   india: 0.70,
   transition: 0.82,
   map: 1.0,
+} as const;
+
+export const MOTION = {
+  micro: { duration: 200, ease: [0.16, 1, 0.3, 1] },
+  interaction: { duration: 375, ease: [0.16, 1, 0.3, 1] },
+  uiTransition: { duration: 950, ease: [0.16, 1, 0.3, 1] },
+  cinematic: { duration: 2250, ease: [0.65, 0, 0.35, 1] },
 } as const;

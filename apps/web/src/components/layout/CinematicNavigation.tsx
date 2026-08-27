@@ -24,44 +24,46 @@ export function CinematicNavigation({
     <nav
       className={cn(
         'fixed top-0 left-0 right-0 z-50',
-        'transition-all duration-400 ease-out',
+        'transition-all duration-700',
         isOperational
-          ? 'bg-[rgba(3,7,18,0.75)] border-b border-white/[0.04]'
-          : 'bg-[rgba(3,7,18,0.4)]'
+          ? 'bg-[rgba(5,7,11,0.8)] border-b border-white/[0.04]'
+          : 'bg-[rgba(5,7,11,0.15)]'
       )}
-      style={{ backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }}
+      style={{
+        backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
+      }}
     >
       <div
         className={cn(
           'mx-auto flex items-center justify-between',
-          'transition-all duration-400 ease-out',
-          isOperational ? 'h-12 px-6' : 'h-14 px-8'
+          'transition-all duration-700',
+          isOperational ? 'h-12 px-6 max-w-[1800px]' : 'h-14 px-8 max-w-[1600px]'
         )}
       >
-        {/* Logo */}
+        {/* Logo — left */}
         <div
           className={cn(
-            'flex items-center',
-            'transition-all duration-400 ease-out',
-            isOperational ? 'flex-1' : 'w-32'
+            'flex items-center gap-3',
+            'transition-all duration-700',
+            isOperational ? 'flex-1' : 'w-52'
           )}
         >
-          <span
-            className={cn(
-              'font-mono text-[10px] tracking-[0.2em] text-white/25',
-              'transition-all duration-400 ease-out',
-              isOperational && 'text-white/20'
-            )}
-          >
+          <span className="font-mono text-[10px] tracking-[0.2em] text-white/35 font-medium">
             SIH26162
           </span>
+          {!isOperational && (
+            <span className="hidden md:inline text-[11px] text-white/18 font-light tracking-wide">
+              Industrial Thermal Intelligence
+            </span>
+          )}
         </div>
 
-        {/* Navigation Links */}
+        {/* Navigation Links — center/right */}
         <div
           className={cn(
             'flex items-center',
-            'transition-all duration-400 ease-out',
+            'transition-all duration-700',
             isOperational ? 'gap-6' : 'gap-8'
           )}
         >
@@ -72,11 +74,11 @@ export function CinematicNavigation({
                 key={link.label}
                 className={cn(
                   'relative font-mono text-[9px] tracking-[0.15em] uppercase',
-                  'transition-colors duration-300 ease-out',
+                  'transition-colors duration-300',
                   'group',
                   isActive
                     ? 'text-[var(--accent-cyan)]'
-                    : 'text-white/30 hover:text-white/60'
+                    : 'text-white/35 hover:text-white/55'
                 )}
               >
                 {link.label}
@@ -84,10 +86,10 @@ export function CinematicNavigation({
                   className={cn(
                     'absolute -bottom-0.5 left-0 h-px',
                     'bg-[var(--accent-cyan)]',
-                    'transition-all duration-300 ease-out',
+                    'transition-all duration-300',
                     isActive
                       ? 'w-full opacity-100'
-                      : 'w-0 opacity-0 group-hover:w-full group-hover:opacity-60'
+                      : 'w-0 opacity-0 group-hover:w-full group-hover:opacity-40'
                   )}
                 />
               </button>
@@ -95,26 +97,23 @@ export function CinematicNavigation({
           })}
         </div>
 
-        {/* System Status */}
+        {/* System Status — far right */}
         <div
           className={cn(
             'flex items-center justify-end',
-            'transition-all duration-400 ease-out',
-            isOperational ? 'flex-1' : 'w-32'
+            'transition-all duration-700',
+            isOperational ? 'flex-1' : 'w-52'
           )}
         >
-          <div
-            className={cn(
-              'flex items-center gap-2',
-              'transition-all duration-400 ease-out',
-              isOperational && 'scale-90 origin-right'
-            )}
-          >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <div className="flex items-center gap-2">
+            <span className="relative flex h-[5px] w-[5px]">
+              <span
+                className="absolute inline-flex h-full w-full rounded-full bg-[#22C55E]/40"
+                style={{ animation: 'statusBreath 3.5s ease-in-out infinite' }}
+              />
+              <span className="relative inline-flex h-[5px] w-[5px] rounded-full bg-[#22C55E]/70" />
             </span>
-            <span className="font-mono text-[8px] tracking-[0.15em] text-emerald-400/70">
+            <span className="font-mono text-[8px] tracking-[0.14em] text-[#22C55E]/55">
               SYSTEM ACTIVE
             </span>
           </div>

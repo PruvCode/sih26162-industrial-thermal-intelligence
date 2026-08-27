@@ -1,27 +1,31 @@
 'use client';
 
+import { useState, useCallback } from 'react';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import { useEvents } from '@/features/events/useEvents';
 import { CinematicNavigation } from '@/components/layout/CinematicNavigation';
 import GlobeHero from '@/components/globe/GlobeHero';
 import CommandCenter from '@/components/layout/CommandCenter';
 import CustomCursor from '@/components/ui/CustomCursor';
+import LoadingScreen from '@/components/ui/LoadingScreen';
 
 export default function HomePage() {
+  const [loaded, setLoaded] = useState(false);
   const scrollProgress = useScrollProgress();
   const { events, selectedEventId, selectEvent } = useEvents();
 
   const activeSection = scrollProgress < 0.7 ? 'hero' : 'command';
-
-  // The hero takes 250vh of scroll space
-  // Globe choreography runs from 0-82% of that
-  // Map transition happens at 82-100%
-  // After the hero, command center becomes the real app
-  const heroScrollEnd = 0.82; // Globe dissolve starts here
+  const heroScrollEnd = 0.85;
   const mapVisible = scrollProgress > heroScrollEnd;
+
+  const handleLoadComplete = useCallback(() => {
+    setLoaded(true);
+  }, []);
 
   return (
     <main className="relative">
+      {!loaded && <LoadingScreen onComplete={handleLoadComplete} />}
+
       <CustomCursor />
 
       <CinematicNavigation
@@ -29,20 +33,20 @@ export default function HomePage() {
         activeSection={activeSection}
       />
 
-      {/* Cinematic hero — 250vh scroll space for globe choreography */}
-      <div className="relative" style={{ height: '250vh' }}>
+      {/* Cinematic hero — 280vh scroll space for continuous India transit */}
+      <div className="relative" style={{ height: '280vh' }}>
         <div className="sticky top-0 h-screen">
           <GlobeHero scrollProgress={scrollProgress} />
         </div>
       </div>
 
-      {/* Command center — appears as globe dissolves */}
+      {/* Command center — fades in as globe dissolves */}
       <div
         className="relative"
         style={{
           marginTop: '-100vh',
           opacity: mapVisible ? 1 : 0,
-          transition: 'opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1)',
+          transition: 'opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1)',
           pointerEvents: mapVisible ? 'auto' : 'none',
         }}
       >

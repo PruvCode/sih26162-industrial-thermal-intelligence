@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useState } from 'react';
 
-type CursorMode = 'default' | 'text' | 'button' | 'map';
+type CursorMode = 'default' | 'text' | 'button' | 'map' | 'thermal';
 
 export default function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -11,15 +11,12 @@ export default function CustomCursor() {
   const ringPos = useRef({ x: 0, y: 0 });
   const rafId = useRef<number | null>(null);
 
-  const [position, setPosition] = useState({ x: 0, y: 0 });
-  const [isHovering, setIsHovering] = useState(false);
   const [cursorMode, setCursorMode] = useState<CursorMode>('default');
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setPrefersReducedMotion(mq.matches);
-
     const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -27,38 +24,27 @@ export default function CustomCursor() {
 
   useEffect(() => {
     if (prefersReducedMotion) return;
-
     document.body.style.cursor = 'none';
 
     const onMouseMove = (e: MouseEvent) => {
       mousePos.current = { x: e.clientX, y: e.clientY };
-      setPosition({ x: e.clientX, y: e.clientY });
     };
 
     const onMouseOver = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement).closest(
-        'button, a, [data-cursor]'
-      );
+      const target = (e.target as HTMLElement).closest('button, a, [data-cursor]');
       if (!target) {
         setCursorMode('default');
-        setIsHovering(false);
         return;
       }
-
       const cursorAttr = target.getAttribute('data-cursor');
-      if (cursorAttr === 'map') {
+      if (cursorAttr === 'thermal') {
+        setCursorMode('thermal');
+      } else if (cursorAttr === 'map') {
         setCursorMode('map');
-        setIsHovering(true);
-      } else if (
-        target.tagName === 'BUTTON' ||
-        target.tagName === 'A' ||
-        target.closest('button, a')
-      ) {
+      } else if (target.tagName === 'BUTTON' || target.tagName === 'A' || target.closest('button, a')) {
         setCursorMode('button');
-        setIsHovering(true);
       } else {
         setCursorMode('text');
-        setIsHovering(false);
       }
     };
 
@@ -66,15 +52,15 @@ export default function CustomCursor() {
       const related = e.relatedTarget as HTMLElement | null;
       if (!related || !related.closest('button, a, [data-cursor]')) {
         setCursorMode('default');
-        setIsHovering(false);
       }
     };
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
     const animate = () => {
-      ringPos.current.x = lerp(ringPos.current.x, mousePos.current.x, 0.12);
-      ringPos.current.y = lerp(ringPos.current.y, mousePos.current.y, 0.12);
+      // Slightly slower lerp for more visible inertia
+      ringPos.current.x = lerp(ringPos.current.x, mousePos.current.x, 0.08);
+      ringPos.current.y = lerp(ringPos.current.y, mousePos.current.y, 0.08);
 
       if (ringRef.current) {
         ringRef.current.style.transform = `translate3d(${ringPos.current.x}px, ${ringPos.current.y}px, 0)`;
@@ -82,12 +68,10 @@ export default function CustomCursor() {
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`;
       }
-
       rafId.current = requestAnimationFrame(animate);
     };
 
     rafId.current = requestAnimationFrame(animate);
-
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseover', onMouseOver);
     window.addEventListener('mouseout', onMouseOut);
@@ -103,35 +87,31 @@ export default function CustomCursor() {
 
   if (prefersReducedMotion) return null;
 
-  const ringSize =
-    cursorMode === 'button'
-      ? 48
-      : cursorMode === 'map'
-        ? 32
-        : cursorMode === 'text'
-          ? 32
-          : 32;
+  const ringSize = cursorMode === 'button' ? 44
+    : cursorMode === 'thermal' ? 34
+    : cursorMode === 'map' ? 30
+    : 28;
 
-  const dotSize = cursorMode === 'map' ? 4 : 6;
+  // Smaller, more refined dot
+  const dotSize = cursorMode === 'map' ? 3 : cursorMode === 'thermal' ? 3 : 4;
 
-  const ringFade = cursorMode === 'text' ? 0 : 1;
-
-  // Cursor dot and ring colors based on mode
-  const dotBg = cursorMode === 'map'
-    ? 'rgba(59,130,246,0.8)'
+  const dotColor = cursorMode === 'thermal'
+    ? 'rgba(239,68,68,0.85)'
     : cursorMode === 'button'
-      ? 'rgba(255,255,255,0.9)'
-      : 'rgba(255,255,255,0.7)';
+      ? 'rgba(248,250,252,0.85)'
+      : 'rgba(248,250,252,0.6)';
 
-  const ringBorderOpacity = cursorMode === 'button'
-    ? 'rgba(255,255,255,0.4)'
-    : cursorMode === 'map'
-      ? 'rgba(59,130,246,0.4)'
-      : 'rgba(255,255,255,0.2)';
+  const ringColor = cursorMode === 'thermal'
+    ? 'rgba(239,68,68,0.25)'
+    : cursorMode === 'button'
+      ? 'rgba(248,250,252,0.25)'
+      : cursorMode === 'map'
+        ? 'rgba(0,217,255,0.25)'
+        : 'rgba(248,250,252,0.1)';
 
   return (
     <>
-      {/* Dot */}
+      {/* Dot — small, translucent, primary cursor point */}
       <div
         ref={dotRef}
         style={{
@@ -141,19 +121,17 @@ export default function CustomCursor() {
           width: dotSize,
           height: dotSize,
           borderRadius: '50%',
-          background: dotBg,
-          backdropFilter: 'blur(4px)',
-          WebkitBackdropFilter: 'blur(4px)',
-          border: '1px solid rgba(255,255,255,0.15)',
+          background: dotColor,
           pointerEvents: 'none',
           zIndex: 9999,
-          transform: `translate3d(${position.x}px, ${position.y}px, 0)`,
+          transform: `translate3d(${mousePos.current.x}px, ${mousePos.current.y}px, 0)`,
           translate: '-50% -50%',
           willChange: 'transform',
+          transition: 'width 0.18s cubic-bezier(0.16,1,0.3,1), height 0.18s cubic-bezier(0.16,1,0.3,1), background 0.18s ease',
         }}
       />
 
-      {/* Ring */}
+      {/* Ring — subtle halo with inertia */}
       <div
         ref={ringRef}
         style={{
@@ -163,90 +141,32 @@ export default function CustomCursor() {
           width: ringSize,
           height: ringSize,
           borderRadius: '50%',
-          border: `1px solid ${ringBorderOpacity}`,
-          background: 'transparent',
+          border: `1px solid ${ringColor}`,
+          background: cursorMode === 'thermal' ? 'rgba(239,68,68,0.02)' : 'transparent',
           pointerEvents: 'none',
           zIndex: 9999,
-          opacity: ringFade,
-          transition: 'width 0.2s ease, height 0.2s ease, border-color 0.2s ease, opacity 0.2s ease',
+          opacity: cursorMode === 'text' ? 0 : 0.8,
+          transition: 'width 0.22s cubic-bezier(0.16,1,0.3,1), height 0.22s cubic-bezier(0.16,1,0.3,1), border-color 0.22s ease, opacity 0.22s ease, background 0.22s ease',
           willChange: 'transform',
           translate: '-50% -50%',
-          ...(cursorMode === 'map'
-            ? {
-                overflow: 'hidden',
-              }
-            : {}),
+          overflow: cursorMode === 'map' ? 'hidden' : 'visible',
         }}
       >
         {cursorMode === 'map' && (
           <>
-            <span
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: 0,
-                width: '100%',
-                height: '1px',
-                background: 'rgba(255,255,255,0.3)',
-                transform: 'translateY(-50%)',
-              }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: '50%',
-                width: '1px',
-                height: '100%',
-                background: 'rgba(255,255,255,0.3)',
-                transform: 'translateX(-50%)',
-              }}
-            />
-            {/* Short crosshair ticks at edges */}
-            <span
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: '50%',
-                width: '1px',
-                height: 6,
-                background: 'rgba(255,255,255,0.5)',
-                transform: 'translateX(-50%)',
-              }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                bottom: 0,
-                left: '50%',
-                width: '1px',
-                height: 6,
-                background: 'rgba(255,255,255,0.5)',
-                transform: 'translateX(-50%)',
-              }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: 0,
-                width: 6,
-                height: '1px',
-                background: 'rgba(255,255,255,0.5)',
-                transform: 'translateY(-50%)',
-              }}
-            />
-            <span
-              style={{
-                position: 'absolute',
-                top: '50%',
-                right: 0,
-                width: 6,
-                height: '1px',
-                background: 'rgba(255,255,255,0.5)',
-                transform: 'translateY(-50%)',
-              }}
-            />
+            <span style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '1px', background: 'rgba(255,255,255,0.15)', transform: 'translateY(-50%)' }} />
+            <span style={{ position: 'absolute', top: 0, left: '50%', width: '1px', height: '100%', background: 'rgba(255,255,255,0.15)', transform: 'translateX(-50%)' }} />
+            <span style={{ position: 'absolute', top: 0, left: '50%', width: '1px', height: 4, background: 'rgba(255,255,255,0.35)', transform: 'translateX(-50%)' }} />
+            <span style={{ position: 'absolute', bottom: 0, left: '50%', width: '1px', height: 4, background: 'rgba(255,255,255,0.35)', transform: 'translateX(-50%)' }} />
+            <span style={{ position: 'absolute', top: '50%', left: 0, width: 4, height: '1px', background: 'rgba(255,255,255,0.35)', transform: 'translateY(-50%)' }} />
+            <span style={{ position: 'absolute', top: '50%', right: 0, width: 4, height: '1px', background: 'rgba(255,255,255,0.35)', transform: 'translateY(-50%)' }} />
+          </>
+        )}
+        {cursorMode === 'thermal' && (
+          <>
+            <span style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '1px', background: 'rgba(239,68,68,0.15)', transform: 'translateY(-50%)' }} />
+            <span style={{ position: 'absolute', top: 0, left: '50%', width: '1px', height: '100%', background: 'rgba(239,68,68,0.15)', transform: 'translateX(-50%)' }} />
+            <span style={{ position: 'absolute', inset: 5, borderRadius: '50%', border: '1px solid rgba(239,68,68,0.15)' }} />
           </>
         )}
       </div>

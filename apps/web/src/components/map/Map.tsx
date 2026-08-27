@@ -44,7 +44,7 @@ export default function Map({
         cluster: true, clusterRadius: 50, clusterMaxZoom: 12,
       });
 
-      // Outer glow — large, soft, matches class color
+      // Outer glow — soft halo
       map.addLayer({
         id: 'event-glow', type: 'circle', source: 'events',
         filter: ['!', ['has', 'point_count']],
@@ -54,13 +54,13 @@ export default function Map({
             'persistent_thermal_source', EVENT_COLORS.persistent_thermal_source,
             'natural_wildfire', EVENT_COLORS.natural_wildfire,
             EVENT_COLORS.other],
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 16, 16, 22, 20, 30],
-          'circle-opacity': 0.2,
-          'circle-blur': 0.6,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 14, 16, 20, 20, 28],
+          'circle-opacity': 0.15,
+          'circle-blur': 0.7,
         },
       });
 
-      // Core marker — solid, with white stroke
+      // Core marker — small solid dot with subtle stroke
       map.addLayer({
         id: 'event-circles', type: 'circle', source: 'events',
         filter: ['!', ['has', 'point_count']],
@@ -70,24 +70,24 @@ export default function Map({
             'persistent_thermal_source', EVENT_COLORS.persistent_thermal_source,
             'natural_wildfire', EVENT_COLORS.natural_wildfire,
             EVENT_COLORS.other],
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 8, 20, 12],
-          'circle-stroke-color': 'rgba(255,255,255,0.3)',
-          'circle-stroke-width': 1,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 6, 20, 10],
+          'circle-stroke-color': 'rgba(255,255,255,0.2)',
+          'circle-stroke-width': 0.8,
           'circle-opacity': 0.9,
         },
       });
 
-      // Clusters — tiered by count
+      // Clusters
       map.addLayer({
         id: 'clusters', type: 'circle', source: 'events',
         filter: ['all', ['<', ['zoom'], 12], ['has', 'point_count']],
         paint: {
           'circle-color': ['step', ['get', 'point_count'],
-            '#00D9FF', 5, '#FF9F1A', 20, '#FF4B4B', 50],
+            '#00D9FF', 5, '#F97316', 20, '#EF4444', 50],
           'circle-radius': ['step', ['get', 'point_count'],
-            18, 5, 26, 20, 36, 50, 44],
-          'circle-stroke-color': 'rgba(255,255,255,0.1)',
-          'circle-stroke-width': 1,
+            16, 5, 24, 20, 34, 50, 42],
+          'circle-stroke-color': 'rgba(255,255,255,0.08)',
+          'circle-stroke-width': 0.8,
         },
       });
 
@@ -97,46 +97,42 @@ export default function Map({
         filter: ['all', ['<', ['zoom'], 12], ['has', 'point_count']],
         layout: {
           'text-field': '{point_count_abbreviated}',
-          'text-size': 13,
+          'text-size': 12,
           'text-font': ['Noto Sans Mono Regular'],
         },
         paint: { 'text-color': '#ffffff' },
       });
 
-      // Selection halo — animated pulse ring
+      // Selection halo
       map.addSource('selected-halo', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
         id: 'selected-halo-outer', type: 'circle', source: 'selected-halo',
         paint: {
-          'circle-radius': 28,
-          'circle-color': 'rgba(0,217,255,0.04)',
-          'circle-stroke-color': 'rgba(0,217,255,0.2)',
+          'circle-radius': 26,
+          'circle-color': 'rgba(0,217,255,0.03)',
+          'circle-stroke-color': 'rgba(0,217,255,0.15)',
           'circle-stroke-width': 1,
         },
       });
       map.addLayer({
         id: 'selected-halo-ring', type: 'circle', source: 'selected-halo',
         paint: {
-          'circle-radius': 18,
-          'circle-color': 'rgba(0,217,255,0.08)',
+          'circle-radius': 16,
+          'circle-color': 'rgba(0,217,255,0.06)',
           'circle-stroke-color': '#00D9FF',
-          'circle-stroke-width': 2,
+          'circle-stroke-width': 1.5,
         },
       });
 
-      // Pulsing animation for selection
+      // Pulse animation
       let phase = 0;
       const animate = () => {
-        phase += 0.03;
-        const halo = map.getSource('selected-halo') as maplibregl.GeoJSONSource;
-        if (halo && selectedEventId) {
-          const p = (Math.sin(phase) + 1) / 2; // 0-1 oscillation
-          const data = (map.getSource('selected-halo') as any)?._data;
-          if (data?.features?.length) {
-            map.setPaintProperty('selected-halo-outer', 'circle-radius', 22 + p * 8);
-            map.setPaintProperty('selected-halo-outer', 'circle-opacity', 0.06 - p * 0.04);
-            map.setPaintProperty('selected-halo-ring', 'circle-stroke-width', 2 - p * 0.5);
-          }
+        phase += 0.025;
+        if (selectedEventId) {
+          const p = (Math.sin(phase) + 1) / 2;
+          map.setPaintProperty('selected-halo-outer', 'circle-radius', 20 + p * 8);
+          map.setPaintProperty('selected-halo-outer', 'circle-opacity', 0.05 - p * 0.03);
+          map.setPaintProperty('selected-halo-ring', 'circle-stroke-width', 1.5 - p * 0.5);
         }
         pulseRef.current = requestAnimationFrame(animate);
       };
@@ -148,7 +144,7 @@ export default function Map({
       if (id) {
         onEventClick(id);
         const { lng, lat } = e.lngLat;
-        map.flyTo({ center: [lng, lat], zoom: 13, duration: 1000, curve: 1.5, essential: true });
+        map.flyTo({ center: [lng, lat], zoom: 13, duration: 1200, curve: 1.5, essential: true });
       }
     });
 
