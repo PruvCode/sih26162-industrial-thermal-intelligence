@@ -164,8 +164,10 @@ function createEarth(radius: number): THREE.Mesh {
 }
 
 // ─── CREATE ATMOSPHERE ───────────────────────────────────────────────────────
+// Physical atmospheric scattering — not a neon ring.
+// Uses layered fresnel with softer falloff and cooler color temperature.
 function createAtmosphere(radius: number): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(radius * 1.15, 64, 64)
+  const geometry = new THREE.SphereGeometry(radius * 1.12, 64, 64)
   const material = new THREE.ShaderMaterial({
     vertexShader: `
       varying vec3 vNormal;
@@ -182,9 +184,15 @@ function createAtmosphere(radius: number): THREE.Mesh {
       varying vec3 vViewDir;
       void main() {
         float fresnel = 1.0 - dot(vViewDir, vNormal);
-        fresnel = pow(fresnel, 3.5);
-        vec3 color = vec3(0.102, 0.29, 0.54);
-        float alpha = fresnel * 0.55;
+        // Softer power curve — physical, not neon
+        float inner = pow(fresnel, 2.8);
+        float outer = pow(fresnel, 5.0);
+        // Blend two atmospheric layers: warm inner scatter, cool outer rim
+        vec3 innerColor = vec3(0.12, 0.22, 0.42);
+        vec3 outerColor = vec3(0.18, 0.35, 0.62);
+        vec3 color = mix(innerColor, outerColor, outer);
+        // Alpha: subtle inner glow, thinner outer rim
+        float alpha = inner * 0.30 + outer * 0.18;
         gl_FragColor = vec4(color, alpha);
       }
     `,
@@ -194,35 +202,6 @@ function createAtmosphere(radius: number): THREE.Mesh {
     blending: THREE.AdditiveBlending,
   })
   return new THREE.Mesh(geometry, material)
-}
-
-function createInnerRing(radius: number): THREE.Mesh {
-  const geometry = new THREE.RingGeometry(radius * 1.002, radius * 1.06, 128)
-  const material = new THREE.ShaderMaterial({
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec2 vUv;
-      void main() {
-        float dist = length(vUv - vec2(0.5));
-        float alpha = smoothstep(0.5, 0.0, dist) * 0.25;
-        vec3 color = vec3(0.18, 0.45, 0.85);
-        gl_FragColor = vec4(color, alpha);
-      }
-    `,
-    transparent: true,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  })
-  const mesh = new THREE.Mesh(geometry, material)
-  mesh.lookAt(new THREE.Vector3(0, 0, 1))
-  return mesh
 }
 
 // ─── CREATE STARFIELD ────────────────────────────────────────────────────────
@@ -310,7 +289,7 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     globe: null as THREE.Mesh | null,
     globeMat: null as THREE.MeshStandardMaterial | null,
     atmosphere: null as THREE.Mesh | null,
-    innerRing: null as THREE.Mesh | null,
+    atmosphereMat: null as THREE.ShaderMaterial | null,
     stars: null as THREE.Points | null,
     starMat: null as THREE.ShaderMaterial | null,
     animFrame: 0,
@@ -343,29 +322,30 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
     scene.add(globe)
 
     const atmosphere = createAtmosphere(1.5)
+    const atmosphereMat = atmosphere.material as THREE.ShaderMaterial
     scene.add(atmosphere)
-
-    const innerRing = createInnerRing(1.5)
-    scene.add(innerRing)
 
     const stars = createStarfield()
     const starMat = stars.material as THREE.ShaderMaterial
     scene.add(stars)
 
+    // Sun: warm, from upper-right — the primary light source
     const sunLight = new THREE.DirectionalLight(0xfff8f0, 1.8)
     sunLight.position.set(5, 3, 5)
     scene.add(sunLight)
 
+    // Ambient: very dim, cool blue fill
     const ambientLight = new THREE.AmbientLight(0x0a1628, 0.25)
     scene.add(ambientLight)
 
+    // Rim: cool blue edge light from behind-left
     const rimLight = new THREE.DirectionalLight(0x2266aa, 0.4)
     rimLight.position.set(-5, -2, -5)
     scene.add(rimLight)
 
     Object.assign(state.current, {
       scene, camera, renderer, globe, globeMat,
-      atmosphere, innerRing, stars, starMat, disposed: false,
+      atmosphere, atmosphereMat, stars, starMat, disposed: false,
     })
 
     const handleResize = () => {
@@ -385,7 +365,9 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
       const p = state.current.currentProgress
       const time = performance.now() * 0.001
 
-      const autoRotSpeed = lerp(0.12, 0, smoothstep(0, 0.3, p))
+      // Extremely slow auto-rotation — barely perceptible
+      // Communicates "Earth is alive" not "rotating 3D object"
+      const autoRotSpeed = lerp(0.06, 0, smoothstep(0, 0.3, p))
       const autoRot = time * autoRotSpeed
 
       let camZ: number
@@ -427,7 +409,6 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
 
       globe.rotation.set(rotX, rotY, 0)
       atmosphere.rotation.set(rotX, rotY, 0)
-      innerRing.rotation.set(rotX, rotY, 0)
 
       starMat.uniforms.uTime.value = time
       starMat.uniforms.uOpacity.value = lerp(1.0, 0, smoothstep(0.5, 0.7, p))
@@ -438,11 +419,12 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
         globeMat.transparent = true
         globeMat.opacity = opacity
         globeMat.needsUpdate = true
-        innerRing.visible = opacity > 0.05
+        atmosphereMat.opacity = opacity * 0.5
       } else if (globeMat.transparent) {
         globeMat.transparent = false
         globeMat.opacity = 1
         globeMat.needsUpdate = true
+        atmosphereMat.opacity = 0.5
       }
 
       renderer.render(scene, camera)
@@ -457,9 +439,7 @@ export default function GlobeScene({ scrollProgress }: GlobeSceneProps) {
       globe.geometry.dispose()
       globeMat.dispose()
       atmosphere.geometry.dispose()
-      if (atmosphere.material instanceof THREE.Material) atmosphere.material.dispose()
-      innerRing.geometry.dispose()
-      if (innerRing.material instanceof THREE.Material) innerRing.material.dispose()
+      atmosphereMat.dispose()
       stars.geometry.dispose()
       starMat.dispose()
       renderer.dispose()

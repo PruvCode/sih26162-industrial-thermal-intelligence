@@ -188,13 +188,8 @@ body {
 }
 
 @keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes barFill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes fade-in {
@@ -202,9 +197,18 @@ body {
   to { opacity: 1; }
 }
 
-@keyframes pulse-ring {
-  0% { transform: scale(1); opacity: 0.6; }
-  100% { transform: scale(2.5); opacity: 0; }
+/* Scroll indicator line — subtle downward flow */
+@keyframes scrollLine {
+  0% { transform: translateY(-100%); opacity: 0; }
+  30% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+/* Navigation breathing pulse — not ping, not bounce */
+@keyframes breathPulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.2; transform: scale(1.8); }
 }
 
 @layer utilities {
@@ -214,15 +218,8 @@ body {
   .animate-slide-in-right {
     animation: slideInRight 0.5s var(--ease-out-expo) both;
   }
-  .animate-bar-fill {
-    animation: barFill 0.8s var(--ease-out-expo) both;
-    transform-origin: left;
-  }
   .animate-fade-in {
     animation: fade-in 0.5s var(--ease-out-expo) both;
-  }
-  .animate-pulse-ring {
-    animation: pulse-ring 2s var(--ease-out-expo) infinite;
   }
 }
 
@@ -278,36 +275,6 @@ body {
 
 .maplibregl-ctrl-attrib a {
   color: var(--text-muted) !important;
-}
-
-/* ── Animations ─────────────────────────── */
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes slideInRight {
-  from { opacity: 0; transform: translateX(16px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes pulse-ring {
-  0% { transform: scale(0.9); opacity: 0.6; }
-  50% { transform: scale(1.1); opacity: 0.2; }
-  100% { transform: scale(0.9); opacity: 0.6; }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.4s var(--ease-out-expo) both;
-}
-.animate-slide-in-right {
-  animation: slideInRight 0.4s var(--ease-out-expo) both;
-}
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out both;
 }
 
 /* ── Global Utilities ──────────────────────── */
