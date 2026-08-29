@@ -84,4 +84,6 @@ coverage/
 # Misc
 *.pem
 .vercel
-.turbo
+.turbofirms_full.csv
+firms_north.csv
+firms_north_labeled.csv
