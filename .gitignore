@@ -1,0 +1,97 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+pip-wheel-metadata/
+
+# Data (raw/interim/processed - keep samples)
+data/raw/
+data/interim/
+data/processed/
+*.parquet
+*.geojson
+!data/samples/
+!data/schemas/
+
+# ML artifacts
+ml/artifacts/
+ml/notebooks/*.ipynb_checkpoints/
+ml/training/augmented_train.csv
+models/
+*.model
+*.pkl
+*.joblib
+
+# MLflow tracking (Phase 4)
+mlflow.db
+mlflow.db-journal
+mlruns/
+mlruns-artifacts/
+
+# Database
+*.db
+*.sqlite
+*.dump
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker
+.docker/
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+*.pem
+.vercel
+.turbofirms_full.csv
+firms_north.csv
+firms_north_labeled.csv

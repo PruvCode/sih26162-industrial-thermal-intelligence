@@ -1,0 +1,111 @@
+# SIH26162 — ML Training Configuration
+# Defaults tuned for real-enriched data + augmented minority classes.
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+data:
+  # CSV with columns: lat/lon, frp, bright_t31, daynight, acq_datetime,
+  # dist_to_industrial_m, dist_to_power_m, dist_to_mining_m,
+  # dist_to_cropland_m, dist_to_forest_m, persistence_count_30d, label
+  #
+  # Source: `make ml-data-real`
+  #   1. ml/ingestion/run.py ingests firms_north.csv -> data/processed/events_with_features.csv
+  #   2. We propagate the existing weak-labels from firms_north_labeled.csv (where available)
+  #   3. ml/training/augment.py fills under-represented classes with synthetic rows
+  #   4. Final output: ml/training/real_plus_aug.csv
+  #
+  # Why we keep the seed labels (not regenerate them) — those labels were
+  # hand-curated when the original labeled-v2 CSV was produced (inspecting
+  # Google Earth imagery for each hotspot), so they're our best ground truth
+  # for the events we already have.
+  path: "ml/training/real_plus_aug.csv"
+  test_size: 0.20
+  random_state: 42
+
+# ---------------------------------------------------------------------------
+# Features
+# ---------------------------------------------------------------------------
+features:
+  columns:
+    - frp
+    - bright_t31
+    - dist_to_industrial_m
+    - dist_to_power_m
+    - dist_to_mining_m
+    - dist_to_cropland_m
+    - dist_to_forest_m
+    - persistence_count_30d
+    - hour_of_day
+    - month
+
+# ---------------------------------------------------------------------------
+# Labels (must match the integer codes used during weak labeling)
+# ---------------------------------------------------------------------------
+labels:
+  industrial_fire: 0
+  persistent_industrial: 1
+  agricultural_burn: 2
+  wildfire: 3
+  other_unclassified: 4
+
+# ---------------------------------------------------------------------------
+# Model
+# ---------------------------------------------------------------------------
+model:
+  type: xgboost
+  params:
+    n_estimators: 400
+    max_depth: 7
+    learning_rate: 0.06
+    subsample: 0.85
+    colsample_bytree: 0.85
+    min_child_weight: 1
+    reg_lambda: 1.0
+    reg_alpha: 0.1
+    objective: multi:softprob
+    eval_metric: mlogloss
+    random_state: 42
+    n_jobs: -1
+
+# ---------------------------------------------------------------------------
+# Calibration
+# ---------------------------------------------------------------------------
+calibration:
+  enabled: true
+  method: isotonic
+  cv_folds: 5
+  out_of_bounds: clip
+
+# ---------------------------------------------------------------------------
+# Output
+# ---------------------------------------------------------------------------
+output:
+  model_dir: "models"
+  model_name: classifier_v1.joblib
+  metadata_name: classifier_v1_metadata.json
+  report_name: classifier_v1_report.json
+  importance_name: classifier_v1_feature_importance.json
+
+# ---------------------------------------------------------------------------
+# Class balancing
+# ---------------------------------------------------------------------------
+# Real data is imbalanced; keep balanced sample weighting on so the model
+# doesn't collapse to the majority class (other_unclassified).
+balance: balanced
+
+# ---------------------------------------------------------------------------
+# MLflow tracking (phase 4)
+# ---------------------------------------------------------------------------
+# Disabled by default to keep training fast/standalone. Set enabled: true to
+# log params, metrics, and artifacts. MLflow 3.x deprecates the file://
+# backend for reads, so we default to a local SQLite store at ./mlflow.db
+# (the file artifacts still go to ./mlruns-artifacts/). Point tracking_uri
+# at a remote MLflow server if you have one. Launch the UI with:
+#     mlflow ui --backend-store-uri sqlite:///mlflow.db
+#               --default-artifact-root ./mlruns-artifacts/
+tracking:
+  enabled: true
+  experiment_name: "sih26162-industrial-thermal"
+  run_name: null                       # auto-generated timestamp if null
+  tracking_uri: "sqlite:///mlflow.db"  # local SQLite store (MLflow 3 compatible)
