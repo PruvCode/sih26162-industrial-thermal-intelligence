@@ -43,15 +43,15 @@ export const DEFAULT_MAP_CONFIG: MapConfig = {
 export const INDIA_BOUNDS: [number, number, number, number] = [68, 6, 98, 38];
 
 export const SEVERITY_COLORS: Record<string, string> = {
-  industrial_fire: '#ef4444',
-  persistent_thermal_source: '#f59e0b',
-  natural_wildfire: '#facc15',
-  other: '#64748b',
+  industrial_fire: '#EF4444',
+  persistent_thermal_source: '#F97316',
+  natural_wildfire: '#FACC15',
+  other: '#64748B',
 };
 
 export const SEVERITY_GLOW: Record<string, string> = {
   industrial_fire: 'rgba(239, 68, 68, 0.3)',
-  persistent_thermal_source: 'rgba(245, 158, 11, 0.3)',
+  persistent_thermal_source: 'rgba(249, 115, 22, 0.3)',
   natural_wildfire: 'rgba(250, 204, 21, 0.2)',
   other: 'rgba(100, 116, 139, 0.15)',
 };

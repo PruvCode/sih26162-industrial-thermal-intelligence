@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     'Satellite-powered detection and classification of industrial thermal anomalies across India. Real-time monitoring using VIIRS and MODIS data.',
   other: {
-    'theme-color': '#030712',
+    'theme-color': '#05070B',
   },
 };
 
@@ -21,7 +21,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
-      <body className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased">
+      <body className="min-h-screen bg-[var(--bg-void)] text-[var(--text-primary)] antialiased">
         {children}
       </body>
     </html>

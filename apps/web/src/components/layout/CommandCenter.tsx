@@ -23,7 +23,7 @@ export default function CommandCenter({
   selectedEventId,
   onEventSelect,
 }: CommandCenterProps) {
-  const [detailTab, setDetailTab] = useState<'evidence' | 'timeline'>('evidence');
+  const [detailTab, setDetailTab] = useState<'evidence' | 'history'>('evidence');
   const [hoveredCoords, setHoveredCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [currentTime, setCurrentTime] = useState<string>('');
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -59,7 +59,7 @@ export default function CommandCenter({
 
   return (
     <section className="relative h-screen w-full overflow-hidden bg-[var(--bg-void)]">
-      {/* Map — the real operational hero */}
+      {/* Map */}
       <Map
         events={geoFeatures}
         selectedEventId={selectedEventId}
@@ -67,14 +67,14 @@ export default function CommandCenter({
         onMapClick={() => onEventSelect(null)}
         onMapHover={(lng, lat) => setHoveredCoords({ lng, lat })}
         className={cn(
-          'absolute inset-0 z-0 cursor-crosshair transition-opacity duration-500',
-          selectedEventId ? 'opacity-75' : 'opacity-100'
+          'absolute inset-0 z-0 cursor-crosshair transition-opacity duration-700',
+          selectedEventId ? 'opacity-80' : 'opacity-100'
         )}
       />
 
       {/* Floating panels */}
       <div className="absolute inset-0 z-10 pointer-events-none">
-        {/* Left: Event navigator */}
+        {/* Left: Event list */}
         <div className={cn(
           'pointer-events-auto absolute left-5 top-16 w-[280px] max-h-[calc(100vh-100px)]',
           'rounded-xl overflow-hidden',
@@ -87,10 +87,10 @@ export default function CommandCenter({
           />
         </div>
 
-        {/* Right: Detail drawer or analytics */}
+        {/* Right: Detail drawer */}
         <div
           className={cn(
-            'pointer-events-auto absolute right-5 top-16 w-[360px]',
+            'pointer-events-auto absolute right-5 top-16 w-[380px]',
             'rounded-xl overflow-hidden',
             'transition-all duration-500',
             selectedEvent
@@ -108,6 +108,7 @@ export default function CommandCenter({
           )}
         </div>
 
+        {/* Right: Analytics (when no event selected) */}
         <div
           className={cn(
             'pointer-events-auto absolute right-5 top-16 w-[240px]',
@@ -121,41 +122,45 @@ export default function CommandCenter({
           <AnalyticsPanel data={MOCK_ANALYTICS} />
         </div>
 
+        {/* Legend */}
         <div className="pointer-events-auto">
           <MapLegend />
         </div>
       </div>
 
-      {/* Geospatial status bar — bottom */}
+      {/* Bottom status bar */}
       <div
         className={cn(
           'fixed bottom-0 left-0 right-0 z-20 h-8',
           'flex items-center justify-between px-6',
-          'border-t border-white/[0.05]',
+          'border-t border-white/[0.04]',
           !prefersReducedMotion && 'animate-fade-in'
         )}
         style={{
-          background: 'rgba(2, 6, 23, 0.85)',
+          background: 'rgba(5, 7, 11, 0.85)',
           backdropFilter: 'blur(12px)',
         }}
       >
-        <span className="min-w-[200px] font-mono text-[10px] tracking-wider text-[#94A3B8]/70">
+        {/* Coordinates */}
+        <span className="min-w-[200px] font-mono text-[10px] tracking-wider text-[#94A3B8]/60 tabular-nums">
           {hoveredCoords
             ? `${formatCoord(hoveredCoords.lat, 'lat')}, ${formatCoord(hoveredCoords.lng, 'lng')}`
             : '22.4738° N, 70.9422° E'}
         </span>
 
-        <span className="font-mono text-[9px] tracking-[0.12em] uppercase text-[#64748B]">
+        {/* Breadcrumb */}
+        <span className="font-mono text-[9px] tracking-[0.10em] text-[#64748B]/60">
           EARTH / INDIA / GUJARAT / JAMNAGAR
         </span>
 
-        <span className="flex items-center gap-2 min-w-[200px] justify-end font-mono text-[10px] tracking-wider text-[#94A3B8]/70">
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#2EE6A6] animate-pulse" />
-          <span className="text-[#2EE6A6]/80">MONITORING</span>
-          <span className="text-[#64748B]/40">|</span>
-          <span>{MOCK_EVENTS_GEOJSON.features.length.toLocaleString()} EVENTS</span>
-          <span className="text-[#64748B]/40">|</span>
-          <span>{currentTime} UTC</span>
+        {/* Status */}
+        <span className="flex items-center gap-2 min-w-[240px] justify-end font-mono text-[10px] tracking-wider text-[#94A3B8]/60">
+          <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#22C55E] animate-pulse" />
+          <span className="text-[#22C55E]/70">MONITORING</span>
+          <span className="text-[#64748B]/30">|</span>
+          <span className="tabular-nums">{MOCK_EVENTS_GEOJSON.features.length.toLocaleString()} EVENTS</span>
+          <span className="text-[#64748B]/30">|</span>
+          <span className="tabular-nums">{currentTime} UTC</span>
         </span>
       </div>
     </section>
