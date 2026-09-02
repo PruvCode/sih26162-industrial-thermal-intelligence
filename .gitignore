@@ -95,3 +95,6 @@ coverage/
 .turbofirms_full.csv
 firms_north.csv
 firms_north_labeled.csv
+
+# Large frontend 3D assets (regenerate or download separately)
+apps/web/public/8k_earth_*.jpg
